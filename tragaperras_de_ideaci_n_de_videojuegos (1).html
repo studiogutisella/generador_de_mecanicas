@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORJA ARCADE // Tragaperras de Mecánicas y Fricciones</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Display Arcade & Monospace -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --neon-cyan: #00f3ff;
+      --neon-magenta: #ff007f;
+      --neon-amber: #ffae00;
+      --neon-green: #00ff88;
+      --cabinet-dark: #0e1017;
+      --cabinet-panel: #171b26;
+      --cabinet-border: #2a3143;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #07080c;
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(0, 243, 255, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(255, 0, 127, 0.09) 0%, transparent 45%),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .font-arcade {
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Luces LED del marco superior */
+    .led-bulb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #272c3a;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+      transition: all 0.15s ease;
+    }
+
+    .led-bulb.active-cyan {
+      background: var(--neon-cyan);
+      box-shadow: 0 0 8px var(--neon-cyan), 0 0 16px var(--neon-cyan);
+    }
+
+    .led-bulb.active-magenta {
+      background: var(--neon-magenta);
+      box-shadow: 0 0 8px var(--neon-magenta), 0 0 16px var(--neon-magenta);
+    }
+
+    .led-bulb.active-amber {
+      background: var(--neon-amber);
+      box-shadow: 0 0 8px var(--neon-amber), 0 0 16px var(--neon-amber);
+    }
+
+    /* Gabinete metálico */
+    .cabinet-shell {
+      background: linear-gradient(145deg, #1b202e 0%, #0f121a 55%, #161a26 100%);
+      border: 2px solid #2e364f;
+      box-shadow:
+        0 25px 60px -15px rgba(0, 0, 0, 0.85),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12),
+        0 0 35px rgba(0, 243, 255, 0.08);
+    }
+
+    /* Ventana de los carretes (tambor cilíndrico 3D ilusorio) */
+    .reel-window {
+      position: relative;
+      height: 210px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #050609 0%, #111624 22%, #182033 50%, #111624 78%, #050609 100%);
+      border: 3px solid #2a334a;
+      box-shadow:
+        inset 0 24px 28px -10px rgba(0, 0, 0, 0.95),
+        inset 0 -24px 28px -10px rgba(0, 0, 0, 0.95),
+        0 4px 15px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Reflejo cristalino sobre los rodillos */
+    .reel-window::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.07) 0%,
+        rgba(255, 255, 255, 0.01) 35%,
+        transparent 50%,
+        rgba(0, 0, 0, 0.25) 100%
+      );
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    /* Línea central de pago / selección */
+    .payline-bar {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 70px;
+      transform: translateY(-50%);
+      border-top: 2px solid rgba(255, 174, 0, 0.65);
+      border-bottom: 2px solid rgba(255, 174, 0, 0.65);
+      background: linear-gradient(90deg, rgba(255, 174, 0, 0.08), rgba(255, 255, 255, 0.04), rgba(255, 174, 0, 0.08));
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .reel-strip {
+      will-change: transform;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .reel-item {
+      height: 70px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 14px;
+      user-select: none;
+      transition: filter 0.1s ease;
+    }
+
+    .reel-spinning .reel-item {
+      filter: blur(2.2px);
+      opacity: 0.85;
+    }
+
+    /* Palanca física lateral */
+    .lever-base {
+      width: 28px;
+      height: 110px;
+      background: linear-gradient(90deg, #1d2230, #3a435c, #171b26);
+      border-radius: 14px;
+      border: 2px solid #495473;
+      position: relative;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 6px 15px rgba(0, 0, 0, 0.6);
+    }
+
+    .lever-arm {
+      position: absolute;
+      bottom: 45px;
+      left: 50%;
+      width: 10px;
+      height: 115px;
+      margin-left: -5px;
+      background: linear-gradient(90deg, #94a3b8, #f8fafc, #64748b);
+      border-radius: 6px;
+      transform-origin: bottom center;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: pointer;
+    }
+
+    .lever-knob {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #ff6b9d, #ff007f 55%, #8a0045 100%);
+      box-shadow: 0 4px 12px rgba(255, 0, 127, 0.65), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+      border: 2px solid #ff99c8;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .lever-arm:hover .lever-knob {
+      transform: scale(1.08);
+      box-shadow: 0 0 20px rgba(255, 0, 127, 0.95), inset 0 2px 4px rgba(255, 255, 255, 0.6);
+    }
+
+    .lever-arm.pulled {
+      transform: rotateX(62deg) scaleY(0.55) translateY(38px);
+      transition: transform 0.16s cubic-bezier(0.55, 0.055, 0.675, 0.19);
+    }
+
+    /* Botón Arcade principal */
+    .btn-spin-arcade {
+      background: linear-gradient(180deg, #ff2a85 0%, #c90058 100%);
+      border: 2px solid #ff85b8;
+      box-shadow:
+        0 6px 0 #700031,
+        0 12px 24px rgba(255, 0, 127, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.45);
+      transition: all 0.1s ease;
+    }
+
+    .btn-spin-arcade:hover:not(:disabled) {
+      filter: brightness(1.1);
+      box-shadow:
+        0 6px 0 #700031,
+        0 14px 30px rgba(255, 0, 127, 0.7),
+        inset 0 2px 4px rgba(255, 255, 255, 0.6);
+    }
+
+    .btn-spin-arcade:active:not(:disabled),
+    .btn-spin-arcade.pressed {
+      transform: translateY(5px);
+      box-shadow:
+        0 1px 0 #700031,
+        0 4px 10px rgba(255, 0, 127, 0.5),
+        inset 0 2px 3px rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-spin-arcade:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* Destello ganador al detenerse */
+    @keyframes flashJackpot {
+      0% { box-shadow: 0 0 0 rgba(0, 243, 255, 0); border-color: #2e364f; }
+      30% { box-shadow: 0 0 45px rgba(255, 174, 0, 0.65), inset 0 0 25px rgba(255, 174, 0, 0.25); border-color: #ffae00; }
+      65% { box-shadow: 0 0 35px rgba(0, 243, 255, 0.5); border-color: #00f3ff; }
+      100% { box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 243, 255, 0.08); border-color: #2e364f; }
+    }
+
+    .jackpot-flash {
+      animation: flashJackpot 0.85s ease-out;
+    }
+
+    /* Scrollbar personalizada */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1017;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2e3852;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00f3ff;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- BARRA SUPERIOR DE ESTADO -->
+  <header class="w-full border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-fuchsia-600 p-[2px] shadow-lg shadow-cyan-500/20">
+          <div class="w-full h-full bg-slate-950 rounded-[6px] flex items-center justify-center font-arcade font-bold text-cyan-300 text-lg">
+            77
+          </div>
+        </div>
+        <div>
+          <h1 class="font-arcade font-bold text-lg sm:text-xl tracking-wider uppercase bg-gradient-to-r from-cyan-300 via-white to-fuchsia-400 bg-clip-text text-transparent">
+            FORJA ARCADE // MECÁNICAS
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Ideación rápida de 20 min · Verbo + Fricción</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Contador de diccionario -->
+        <div class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] sm:text-xs font-mono-code text-slate-300">
+          <span><strong class="text-cyan-400" id="dictVerbsCount">0</strong> Verbos</span>
+          <span class="text-slate-600">·</span>
+          <span><strong class="text-fuchsia-400" id="dictFrictionsCount">0</strong> Fricciones</span>
+        </div>
+
+        <!-- Botón fuentes Markdown (.md) -->
+        <button id="btnToggleMdPanel" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-emerald-300 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Archivos .md</span>
+          <span id="mdStatusDot" class="w-2 h-2 rounded-full bg-amber-400" title="Estado de archivos externos"></span>
+        </button>
+
+        <!-- Botón Cooldown de 20 palabras -->
+        <button id="btnToggleCooldown" type="button" aria-pressed="false" title="Evita que se repitan las últimas 20 palabras en cada carrete" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-400 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span id="cooldownLabel">Cooldown 20: OFF</span>
+        </button>
+
+        <!-- Botón guía rápida -->
+        <button id="btnToggleGuide" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-amber-300 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Método 20m</span>
+        </button>
+
+        <!-- Botón Mute / Audio -->
+        <button id="btnMute" type="button" aria-label="Alternar sonido" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-cyan-300 transition flex items-center gap-1.5 cursor-pointer">
+          <span id="soundIconOn">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+          </span>
+          <span id="soundIconOff" class="hidden">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+          </span>
+          <span id="soundLabel" class="hidden sm:inline">Audio ON</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel colapsable con el método de 20 minutos -->
+    <div id="guidePanel" class="hidden border-t border-slate-800 bg-slate-900/95">
+      <div class="max-w-6xl mx-auto px-4 py-3 text-xs sm:text-sm text-slate-300 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800">
+          <span class="text-cyan-400 font-arcade font-bold block mb-1">1. SACA 5 VERBOS</span>
+          Acciones centrales que el jugador repetirá cada pocos segundos (ej. <em>cortar, calibrar, desviar</em>).
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800">
+          <span class="text-fuchsia-400 font-arcade font-bold block mb-1">2. SACA 5 FRICCIONES</span>
+          Fuerzas que resisten o cobran un precio por actuar (ej. <em>escasez, ruido, inercia</em>).
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800">
+          <span class="text-amber-400 font-arcade font-bold block mb-1">3. CRUZA 3 COMBINACIONES</span>
+          Anota para cada una: <strong>qué pierde</strong> el jugador, <strong>qué gana</strong> y su <strong>bucle de 10 segundos</strong>.
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800">
+          <span class="text-emerald-400 font-arcade font-bold block mb-1">4. FILTRA EL DISEÑO</span>
+          Descarta lo que sea solo estético ("cambio de skin") y quédate con lo que altere las decisiones.
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel colapsable para gestión de verbos.md y fricciones.md -->
+    <div id="mdSourcePanel" class="hidden border-t border-slate-800 bg-slate-900/95">
+      <div class="max-w-6xl mx-auto px-4 py-3.5 text-xs text-slate-300 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-arcade font-bold text-emerald-300 uppercase tracking-wider">Carga automática desde raíz (verbos.md y fricciones.md)</span>
+            <p id="mdStatusMessage" class="text-[11px] text-slate-400 mt-0.5">
+              Comprobando archivos Markdown en la raíz...
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnReloadMd" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-mono-code text-[11px] font-bold transition cursor-pointer">
+              ↻ Recargar .md de raíz
+            </button>
+            <button id="btnDownloadVerbsMd" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-cyan-300 font-mono-code text-[11px] transition cursor-pointer" title="Descargar archivo base verbos.md">
+              ↓ verbos.md
+            </button>
+            <button id="btnDownloadFrictionsMd" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-fuchsia-300 font-mono-code text-[11px] transition cursor-pointer" title="Descargar archivo base fricciones.md">
+              ↓ fricciones.md
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector manual de respaldo por si el navegador bloquea fetch() en modo archivo local file:// -->
+        <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+          <span>¿Abierto directamente con doble clic (<code>file://</code>)? Selecciona tus archivos manualmente aquí:</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-2.5 py-1 rounded bg-slate-950 hover:bg-slate-800 border border-cyan-800/60 text-cyan-300 cursor-pointer transition">
+              <span>Cargar verbos.md</span>
+              <input id="inputVerbsMd" type="file" accept=".md,.txt,text/markdown,text/plain" class="hidden" />
+            </label>
+            <label class="px-2.5 py-1 rounded bg-slate-950 hover:bg-slate-800 border border-fuchsia-800/60 text-fuchsia-300 cursor-pointer transition">
+              <span>Cargar fricciones.md</span>
+              <input id="inputFrictionsMd" type="file" accept=".md,.txt,text/markdown,text/plain" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+
+    <!-- COLUMNA IZQUIERDA (7 cols): MÁQUINA TRAGAPERRAS -->
+    <section class="lg:col-span-7 flex flex-col items-center">
+      <div class="w-full flex items-center justify-center gap-3 sm:gap-4">
+
+        <!-- GABINETE PRINCIPAL -->
+        <div id="slotCabinet" class="cabinet-shell flex-1 rounded-2xl p-4 sm:p-6 relative">
+
+          <!-- Marquesina Superior con Luces LED -->
+          <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 mb-5 relative overflow-hidden">
+            <div class="flex justify-between items-center mb-2 px-1" id="ledRowTop">
+              <!-- LEDs generados por JS -->
+            </div>
+            <div class="text-center py-1">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono-code tracking-widest uppercase bg-amber-500/10 text-amber-300 border border-amber-500/30 mb-1">
+                SISTEMA DE COMBINACIÓN DE DISEÑO
+              </span>
+              <h2 class="font-arcade font-bold text-xl sm:text-2xl tracking-wider text-white drop-shadow-[0_0_10px_rgba(0,243,255,0.4)]">
+                CRUCE DE MECÁNICAS
+              </h2>
+            </div>
+            <div class="flex justify-between items-center mt-2 px-1" id="ledRowBottom">
+              <!-- LEDs generados por JS -->
+            </div>
+          </div>
+
+          <!-- CONTENEDOR DE LOS DOS RODILLOS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mb-5">
+
+            <!-- RODILLO 1: VERBOS -->
+            <div class="flex flex-col">
+              <div class="flex items-center justify-between mb-2 px-1">
+                <span class="font-arcade font-bold text-xs sm:text-sm tracking-widest text-cyan-400 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00f3ff]"></span>
+                  1. VERBO (ACCIÓN)
+                </span>
+              </div>
+
+              <div id="reelWindowVerb" class="reel-window rounded-xl">
+                <div class="payline-bar"></div>
+                <div class="absolute left-0 top-1/2 -translate-y-1/2 w-2.5 h-5 bg-amber-400 rounded-r z-20 shadow-[0_0_10px_#ffae00]"></div>
+                <div class="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-5 bg-amber-400 rounded-l z-20 shadow-[0_0_10px_#ffae00]"></div>
+
+                <div id="reelStripVerb" class="reel-strip">
+                  <!-- Ítems renderizados dinámicamente -->
+                </div>
+              </div>
+
+              <button id="btnHoldVerb" type="button" class="mt-2.5 w-full py-1.5 px-3 rounded-lg text-xs font-mono-code font-bold uppercase border transition cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-cyan-300 hover:border-cyan-500/50">
+                FIJAR (HOLD): OFF
+              </button>
+            </div>
+
+            <!-- RODILLO 2: FRICCIONES / RESTRICCIONES -->
+            <div class="flex flex-col">
+              <div class="flex items-center justify-between mb-2 px-1">
+                <span class="font-arcade font-bold text-xs sm:text-sm tracking-widest text-fuchsia-400 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#ff007f]"></span>
+                  2. FRICCIÓN / COSTO
+                </span>
+              </div>
+
+              <div id="reelWindowFriction" class="reel-window rounded-xl">
+                <div class="payline-bar"></div>
+                <div class="absolute left-0 top-1/2 -translate-y-1/2 w-2.5 h-5 bg-amber-400 rounded-r z-20 shadow-[0_0_10px_#ffae00]"></div>
+                <div class="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-5 bg-amber-400 rounded-l z-20 shadow-[0_0_10px_#ffae00]"></div>
+
+                <div id="reelStripFriction" class="reel-strip">
+                  <!-- Ítems renderizados dinámicamente -->
+                </div>
+              </div>
+
+              <button id="btnHoldFriction" type="button" class="mt-2.5 w-full py-1.5 px-3 rounded-lg text-xs font-mono-code font-bold uppercase border transition cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-fuchsia-300 hover:border-fuchsia-500/50">
+                FIJAR (HOLD): OFF
+              </button>
+            </div>
+
+          </div>
+
+          <!-- DISPLAY DIGITAL DE RESULTADO ACTUAL -->
+          <div class="rounded-xl bg-slate-950 border border-slate-800/90 p-3 sm:p-3.5 mb-5 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-mono-code text-slate-400">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>TIRADA #<span id="spinCounter" class="text-white font-bold">0</span></span>
+            </div>
+            <div id="currentComboBanner" class="font-arcade font-bold text-sm sm:text-base text-center tracking-wide text-amber-300">
+              PULSA TIRAR O BAJA LA PALANCA
+            </div>
+            <button id="btnSaveManual" type="button" title="Volver a guardar esta combinación en el historial" class="text-[11px] font-mono-code px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition cursor-pointer disabled:opacity-40" disabled>
+              + Re-anotar
+            </button>
+          </div>
+
+          <!-- PANEL DE CONTROLES INFERIOR -->
+          <div class="flex flex-col sm:flex-row items-center gap-3">
+            <button id="btnSpin" type="button" class="btn-spin-arcade w-full py-4 px-6 rounded-xl font-arcade font-bold text-lg sm:text-xl tracking-widest text-white uppercase cursor-pointer flex items-center justify-center gap-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>TIRAR RODILLOS</span>
+              <span class="hidden md:inline-block text-[11px] font-mono-code bg-black/35 px-2 py-0.5 rounded border border-white/20">ESPACIO</span>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- PALANCA MECÁNICA LATERAL (Visible en pantallas >= sm) -->
+        <div class="hidden sm:flex flex-col items-center justify-center pt-12 select-none" title="Haz clic para bajar la palanca">
+          <div class="lever-base">
+            <div id="leverArm" class="lever-arm" role="button" tabindex="0" aria-label="Palanca de tragaperras">
+              <div class="lever-knob"></div>
+            </div>
+          </div>
+          <span class="mt-3 text-[10px] font-mono-code uppercase tracking-widest text-slate-500">PALANCA</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- COLUMNA DERECHA (5 cols): INTERRUPTOR DUAL E HISTORIAL -->
+    <section class="lg:col-span-5 w-full flex flex-col gap-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 shadow-xl">
+
+        <!-- CABECERA DEL HISTORIAL -->
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-arcade font-bold text-base sm:text-lg tracking-wider text-white flex items-center gap-2">
+              <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+              <span>BÓVEDA DE SALIDAS</span>
+            </h3>
+            <p class="text-xs text-slate-400">Alterna cómo organizas y copias tus tiradas</p>
+          </div>
+
+          <button id="btnClearHistory" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-700/60 text-xs text-slate-400 hover:text-rose-300 transition cursor-pointer flex items-center gap-1" title="Vaciar historial">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <span>Limpiar</span>
+          </button>
+        </div>
+
+        <!-- INTERRUPTOR FÍSICO DE DOS MODOS -->
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 mb-4">
+          <div class="flex items-center justify-between text-[11px] font-mono-code uppercase tracking-wider mb-2">
+            <span id="modeLabelSeparate" class="text-cyan-400 font-bold transition">MODO A: SEPARADOS</span>
+            <span id="modeLabelCombined" class="text-slate-500 font-bold transition">MODO B: JUNTOS (PARES)</span>
+          </div>
+
+          <!-- Switch visual interactivo -->
+          <button id="modeSwitchBtn" type="button" role="switch" aria-checked="false" class="w-full h-11 rounded-lg bg-slate-900 border border-slate-700 p-1 relative flex items-center cursor-pointer transition hover:border-slate-600">
+            <!-- Indicador deslizante -->
+            <div id="modeSwitchThumb" class="w-1/2 h-full rounded-md bg-gradient-to-r from-cyan-500 to-cyan-400 shadow-[0_0_15px_rgba(0,243,255,0.4)] transition-all duration-300 ease-out"></div>
+            <!-- Etiquetas internas -->
+            <div class="absolute inset-0 grid grid-cols-2 items-center text-xs font-arcade font-bold pointer-events-none">
+              <span id="switchTextLeft" class="text-center text-slate-950 transition-colors">LISTAS SEPARADAS</span>
+              <span id="switchTextRight" class="text-center text-slate-400 transition-colors">PARES COMBINADOS</span>
+            </div>
+          </button>
+
+          <p id="modeDescription" class="mt-2 text-[11px] text-slate-400 leading-relaxed">
+            Acumula los <strong class="text-cyan-300">Verbos</strong> y las <strong class="text-fuchsia-300">Fricciones</strong> en dos columnas independientes para cruzarlos libremente en tu cuaderno.
+          </p>
+        </div>
+
+        <!-- CONTENEDOR DINÁMICO DEL HISTORIAL -->
+        <div id="historyContainer" class="min-h-[250px] max-h-[360px] overflow-y-auto pr-1 mb-4">
+          <!-- Renderizado por JS según el interruptor -->
+        </div>
+
+        <!-- ACCIONES DE EXPORTACIÓN / COPIADO -->
+        <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300">
+              <input id="chkMarkdownFormat" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-cyan-400 focus:ring-0" checked />
+              <span>Checkboxes <code>- [ ]</code></span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-amber-300/90" title="Agrega campos de Qué pierde, Qué gana y Bucle de 10s al exportar">
+              <input id="chkAnalysisTemplate" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-amber-400 focus:ring-0" />
+              <span>Plantilla 20m (Pierde/Gana/10s)</span>
+            </label>
+          </div>
+
+          <button id="btnCopyClipboard" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-arcade font-bold text-sm sm:text-base tracking-wider uppercase shadow-lg shadow-cyan-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg id="copyIconDefault" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+            <svg id="copyIconSuccess" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            <span id="copyBtnText">COPIAR AL PORTAPAPELES</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- NOTIFICACIÓN FLOTANTE (TOAST) -->
+  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
+    <div class="px-4 py-3 rounded-xl bg-slate-900 border border-cyan-400/60 shadow-[0_0_25px_rgba(0,243,255,0.25)] flex items-center gap-2.5 text-sm font-medium text-white">
+      <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+      <span id="toastMessage">¡Copiado al portapapeles!</span>
+    </div>
+  </div>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="w-full border-t border-slate-900 py-3 px-4 text-center text-xs text-slate-500">
+    FORJA ARCADE • Herramienta de diseño sistémico: <span class="text-slate-400">Verbo (bucle) + Fricción (decisión)</span>. Pulsa <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300 font-mono-code">Espacio</kbd> para girar.
+  </footer>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. DICCIONARIOS EXTENSOS DE VERBOS Y FRICCIONES PARA DISEÑO DE VIDEOJUEGOS
+     * ============================================================================
+     */
+    const RAW_VERBS_DICTIONARY = [
+      // --- VERBOS BASE (~140) ---
+      "Cortar", "Desviar", "Racionar", "Coser", "Calibrar",
+      "Apilar", "Filtrar", "Excavar", "Sincronizar", "Sabotear",
+      "Equilibrar", "Anclar", "Rebobinar", "Infiltrar", "Fundir",
+      "Tejer", "Esquivar", "Canalizar", "Sacrificar", "Rastrear",
+      "Comprimir", "Reflejar", "Infectar", "Magnetizar", "Podar",
+      "Traducir", "Negociar", "Demoler", "Orbitar", "Camuflar",
+      "Destilar", "Ensamblar", "Lanzar", "Absorber", "Congelar",
+      "Hackear", "Pastorear", "Esculpir", "Atraer", "Repeler",
+      "Plegar", "Invertir", "Rotar", "Suspender", "Sellar",
+      "Perforar", "Propulsar", "Amortiguar", "Tensar", "Soltar",
+      "Rebotar", "Enganchar", "Deslizar", "Flotar", "Hundir",
+      "Escalar", "Planear", "Teletransportar", "Encoger", "Expandir",
+      "Fragmentar", "Unificar", "Conectar", "Aislar", "Bifurcar",
+      "Trinchar", "Sostener", "Arrastrar", "Empujar", "Volcar",
+      "Reciclar", "Cosechar", "Almacenar", "Apostar",
+      "Sobrecargar", "Enfriar", "Purgar", "Transmutar", "Fermentar",
+      "Incubar", "Polinizar", "Sembrar", "Cazar", "Domesticar",
+      "Cartografiar", "Iluminar", "Oscurecer", "Ocultar", "Revelar",
+      "Descifrar", "Falsificar", "Sobornar", "Interrogar", "Persuadir",
+      "Comandar", "Escudar", "Curar", "Cauterizar", "Amputar",
+      "Sintonizar", "Amplificar", "Silenciar", "Emitir", "Interceptar",
+      "Distorsionar", "Imitar", "Señalizar", "Distraer",
+      "Engañar", "Espiar", "Vigilar", "Marcar", "Bloquear",
+      "Parar (Parry)", "Contraatacar", "Desarmar", "Inmovilizar", "Aturdir",
+      "Envenenar", "Purificar", "Bendecir", "Maldecir", "Invocar",
+      "Poseer", "Clonar", "Fusionar", "Dividir", "Reconstruir",
+      "Soldar", "Forjar", "Templar", "Pulir", "Tallar",
+      "Bordar", "Trenzar", "Anudar", "Destrabar", "Lubricar",
+      "Bombear", "Drenar", "Inundar", "Incendiar", "Extinguir",
+      "Electrificar", "Conducir", "Aterrizar", "Despegar", "Navegar",
+      "Remolcar", "Cargar", "Descargar", "Clasificar", "Empaquetar",
+      "Contrabandear", "Escoltar", "Rescatar", "Evacuar", "Atrincherar",
+      "Fortificar", "Minar", "Detonar", "Desactivar", "Programar",
+      "Intercambiar", "Proyectar", "Reparar",
+
+      // --- EXPANSIÓN (~200 VERBOS NUEVOS SIN REDUNDANCIA MECÁNICA) ---
+      "Cristalizar", "Ionizar", "Corroer", "Coagular", "Sublimar",
+      "Vitrificar", "Oxidar", "Polimerizar", "Catalizar", "Decantar",
+      "Solidificar", "Licuar", "Vaporizar", "Pulverizar", "Diluir",
+      "Concentrar", "Polarizar", "Imantar", "Desmagnetizar", "Refrigerar",
+      "Incinerar", "Carbonizar", "Petrificar", "Fosilizar", "Mutar",
+      "Hibridar", "Descomponer", "Contaminar", "Amalgamar", "Emulsificar",
+      "Sedimentar", "Precipitar", "Fisionar", "Irradiar", "Deshidratar",
+      "Caramelizar", "Vulcanizar", "Destemplar", "Galvanizar", "Magnetostrictar",
+      "Desintegrar", "Condensar", "Gasificar", "Erosionar", "Calcificar",
+      "Desplegar", "Suturar", "Injertar", "Apuntalar", "Desvincular",
+      "Destensar", "Enrollar", "Desenrollar", "Desatar", "Obturar",
+      "Converger", "Traslapar", "Apalancar", "Contrapesar", "Colgar",
+      "Encajar", "Desensamblar", "Triangular", "Acotar", "Parcelar",
+      "Terraplenar", "Dragar", "Socavar", "Pavimentar", "Puentear",
+      "Empalmar", "Ramificar", "Cercar", "Deslindar", "Extruir",
+      "Biselar", "Engarzar", "Lastrar", "Deslastrar", "Acoplar",
+      "Desacoplar", "Articular", "Rígido-fijar", "Desplazar", "Bascular",
+      "Pivotar", "Cizallar", "Troquelar", "Rebajar", "Enrasar",
+      "Acanalizar", "Tabicar", "Desfondar", "Calzar", "Cuñar",
+      "Encriptar", "Desencriptar", "Modular", "Demodular", "Suplantar",
+      "Auditar", "Interferir", "Atenuar", "Enfocar", "Desenfocar",
+      "Velar", "Delatar", "Decodificar", "Codificar", "Indexar",
+      "Archivar", "Corromper", "Retransmitir", "Sondear", "Mapear",
+      "Eclipsar", "Refractar", "Difractar", "Polarizar luz", "Simular",
+      "Proyectar holograma", "Cifrar", "Etiquetar", "Catalogar", "Muestrear",
+      "Comprimir datos", "Despistar", "Balizar", "Triangular señal", "Sincronizar reloj",
+      "Desfasar", "Aislar frecuencia", "Filtrar ruido", "Calibrar óptica", "Revelar rastro",
+      "Borrar huella", "Sobrescribir", "Fragmentar memoria", "Desfragmentar", "Redirigir flujo",
+      "Bifurcar señal", "Conmutar", "Multiplexar", "Enrutar", "Rastrear origen",
+      "Subastar", "Parasitar", "Inocular", "Vacunar", "Cuarentenar",
+      "Extorsionar", "Delegar", "Reclutar", "Amotinar", "Pacificar",
+      "Mediar", "Arbitrar", "Hipotecar", "Embargar", "Asegurar",
+      "Especular", "Postergar", "Acelerar", "Revertir", "Heredar",
+      "Legar", "Tributar", "Exiliar", "Repatriar", "Federar",
+      "Conspirar", "Pactar", "Traicionar", "Perdonar", "Redimir",
+      "Desterrar", "Cultivar", "Rotar cosecha", "Irrigar", "Abonar",
+      "Simbiontar", "Depredar", "Migrar", "Hibernar", "Estivar",
+      "Expropiar", "Subvencionar", "Arancelar", "Devaluar", "Auditar deuda",
+      "Racionar turno", "Diferir pago", "Canjear", "Pignorar", "Liquidar",
+      "Coleccionar", "Catalogar especie", "Cruzar linaje", "Aclimatar", "Reintroducir"
+    ];
+
+    const RAW_FRICTIONS_DICTIONARY = [
+      // --- FRICCIONES BASE (~135) ---
+      "Escasez", "Ruido", "Inercia", "Visibilidad limitada", "Costo moral",
+      "Gravedad invertida", "Tiempo límite", "Fragilidad", "Calor acumulado", "Memoria volátil",
+      "Eco delator", "Peso excesivo", "Ceguera cromática", "Munición compartida", "Terreno mutable",
+      "Deuda creciente", "Viento cruzado", "Fatiga mental", "Retraso de señal", "Contagio",
+      "Simetría forzada", "Sin marcha atrás", "Oscuridad total", "Inventario minúsculo", "Corrosión",
+      "Fricción cero (hielo)", "Retroceso violento", "Gravedad variable", "Suelo quebradizo", "Corriente en contra",
+      "Límite de velocidad", "Frenado lento", "Rebote incontrolable", "Magnetismo hostil", "Equilibrio precario",
+      "Fatiga muscular", "Herida sangrante", "Hipotermia", "Sobrecalentamiento", "Asfixia / Oxígeno",
+      "Sed constante", "Hambre voraz", "Veneno lento", "Ceguera temporal", "Sordera parcial",
+      "Temblor de pulso", "Parálisis progresiva", "Envejecimiento rápido", "Crecimiento continuo", "Encogimiento",
+      "Niebla de guerra", "Mapa incompleto", "Brújula rota", "Idioma desconocido", "Alucinaciones",
+      "Paranoia", "Visión de túnel", "Daltonismo forzado", "Interfaz minimalista", "Sin HUD / Sin barra",
+      "Información falsa", "Rumor engañoso", "Testigos oculares", "Rastro de huellas", "Olor rastreable",
+      "Sombra delatora", "Latencia de control", "Controles invertidos", "Acción irreversible", "Un solo intento",
+      "Inflación constante", "Impuesto por turno", "Caducidad rápida", "Obsolescencia", "Burocracia lenta",
+      "Desconfianza aliada", "Traición latente", "Reputación frágil", "Pacifismo obligado", "Daño colateral",
+      "Karma inmediato", "Castigo por acaparar", "Límite de pasos", "Turnos estrictos", "Ritmo musical forzado",
+      "Ciclo día/noche hostil", "Clima extremo", "Tormenta eléctrica", "Inundación gradual", "Derrumbe activo",
+      "Paradoja temporal", "Bucle de 10 segundos", "Clon enemigo", "Enemigos adaptativos", "Muerte permanente",
+      "Espacio claustrofóbico", "Laberinto cambiante", "Puertas de un solo uso", "Llave maestra única", "Cables enredados",
+      "Fuego amigo activo", "Munición boomerang", "Arma que se atasca", "Recarga manual", "Herramienta única",
+      "Sin salto", "Sin ataque directo", "Movimiento solo en línea", "Giro restringido", "Inmovilidad al actuar",
+      "Vulnerable al cargar", "Ralentización por carga", "Consumo de vida", "Sacrificio de habilidades", "Pérdida de memoria",
+      "Erosión del nivel", "Contaminación cruzada", "Reacción en cadena", "Efecto dominó", "Entropía creciente",
+      "Oscuridad progresiva", "Terreno resbaladizo", "Calor residual",
+
+      // --- EXPANSIÓN (~140 FRICCIONES NUEVAS SIN REDUNDANCIA DE DECISIÓN) ---
+      "Histéresis de control", "Desfase de entrada (input lag)", "Caducidad acelerada", "Irreversibilidad de acciones",
+      "Inercia térmica", "Fricción estática alta", "Retroceso acumulativo", "Gravedad invertida por zonas",
+      "Elasticidad extrema", "Amortiguación nula", "Momento angular bloqueado", "Enfriamiento asimétrico",
+      "Fatiga de materiales", "Resonancia destructiva", "Viscosidad creciente", "Deriva constante",
+      "Velocidad mínima obligatoria", "Aceleración sin frenos", "Cambio de fase tardío", "Sincronía obligatoria",
+      "Tracción nula en curvas", "Par motor limitado", "Masa variable dinámica", "Dilatación temporal local",
+      "Acoplamiento mecánico forzado", "Inercia rotacional alta", "Tensión de ruptura baja", "Cavitación por velocidad",
+      "Flotabilidad neutra inestable", "Deslizamiento lateral continuo",
+      "Telemetría ruidosa", "Permanencia de objeto rota", "Perspectiva compartida", "Señales falsas",
+      "Latencia sensorial", "Ceguera al movimiento propio", "Visión monocromática selectiva", "Audio invertido",
+      "Mapa que se borra al avanzar", "Interfaz fragmentada", "Indicadores retardados", "Horizonte ocluido",
+      "Daltonismo táctico", "Eco acústico retardado", "Punto ciego dinámico", "Cámara anclada a otro objeto",
+      "Información asimétrica", "Horizonte de sucesos cercano", "Memoria espacial limitada", "Distorsión de escala",
+      "Niebla de guerra móvil", "Lecturas invertidas", "Horizonte inclinado", "Enfoque selectivo corto",
+      "Parpadeo de sensores", "Paralaje engañoso", "Filtro infrarrojo exclusivo", "Cámara con inercia propia",
+      "Sin percepción de profundidad", "Subtítulos desincronizados",
+      "Retroalimentación positiva inestable", "Deuda con interés compuesto", "Entropía contagiosa",
+      "Simbiosis obligada", "Erosión del terreno jugable", "Inflación dinámica de costos",
+      "Escasez de espacio de inventario", "Mutación ambiental", "Depredación oportunista",
+      "Agotamiento de suelo", "Sobrecalentamiento del nivel", "Dependencia de suministro",
+      "Parásitos de recursos", "Desgaste por inactividad", "Impuesto por movimiento",
+      "Tributo por victoria", "Efecto mariposa local", "Colapso estructural en cascada",
+      "Toxicidad acumulativa", "Saturación de red", "Congestión de rutas",
+      "Monopolio hostil", "Plaga replicante", "Escasez de energía ambiental",
+      "Reacción en cadena latente", "Polución lumínica/sonora", "Mutación por exposición",
+      "Cadena trófica inversa", "Fuga de recursos al almacenar", "Deflación punitiva",
+      "Subasta hostil en tiempo real", "Competencia intraespecífica", "Desertificación progresiva",
+      "Sobreproducción tóxica", "Embargo comercial dinámico",
+      "Prohibición de retroceder", "Un solo uso por herramienta", "Intercambio forzado al usar",
+      "Costo de salud por acción", "Silencio obligatorio al actuar", "Inmovilidad al apuntar",
+      "Enfriamiento global compartido", "Munición que es moneda", "Escudo que consume visión",
+      "Velocidad inversa a la carga", "Recarga solo en peligro", "Curación diferida",
+      "Daño diferido", "Vínculo vital con aliados", "Rotación bloqueada",
+      "Salto ligado al ritmo", "Acciones en cola fija", "Veto de repetición consecutiva",
+      "Penalización por pausa", "Apuesta obligatoria por turno", "Límite de movimientos por sala",
+      "Herramientas incompatibles entre sí", "Consumo de terreno al caminar", "Visibilidad solo al moverse",
+      "Vulnerabilidad al interactuar", "Bloqueo de inventario en combate", "Costo de energía por girar",
+      "Herencia de penalizaciones", "Compromiso de ruta sin retorno", "Doble filo en cada mejora",
+      "Prohibición de mirar atrás", "Solo puedes actuar en el aire", "Uso alterno obligatorio de manos",
+      "Sin cancelación de animación", "Recolección exclusiva en cadena", "Penalización por línea recta",
+      "Solo daño indirecto", "Desarme automático al recibir golpe", "Impuesto de tiempo por pensar",
+      "Regla de tres pasos sin repetir"
+    ];
+
+    /**
+     * Deduplicación automática normalizando mayúsculas/espacios
+     * para garantizar cero repeticiones en los carretes.
+     */
+    function buildUniqueDictionary(rawList) {
+      const seen = new Set();
+      const unique = [];
+      for (const item of rawList) {
+        const clean = item.trim();
+        const key = clean.toLowerCase();
+        if (clean && !seen.has(key)) {
+          seen.add(key);
+          unique.push(clean);
+        }
+      }
+      return unique;
+    }
+
+    const DEFAULT_VERBS_DICTIONARY = buildUniqueDictionary(RAW_VERBS_DICTIONARY);
+    const DEFAULT_FRICTIONS_DICTIONARY = buildUniqueDictionary(RAW_FRICTIONS_DICTIONARY);
+
+    let VERBS_DICTIONARY = [...DEFAULT_VERBS_DICTIONARY];
+    let FRICTIONS_DICTIONARY = [...DEFAULT_FRICTIONS_DICTIONARY];
+
+    /**
+     * Analiza el contenido de un archivo Markdown (.md) separado por saltos de línea.
+     * Soporta texto plano línea por línea, listas con viñetas (-, *, +), checkboxes (- [ ])
+     * e ignora líneas vacías, comentarios HTML y encabezados (#).
+     */
+    function parseMarkdownDictionary(rawText) {
+      if (!rawText || typeof rawText !== 'string') return [];
+      const lines = rawText.split(/\r?\n/);
+      const parsed = [];
+
+      for (const rawLine of lines) {
+        let line = rawLine.trim();
+        if (!line) continue;
+
+        // Ignorar encabezados Markdown, citas, separadores y comentarios HTML
+        if (/^(#{1,6}\s|>|---+$|\*\*\*+$|<!--)/.test(line)) continue;
+
+        // Limpiar prefijos comunes de listas Markdown (- [ ], - [x], -, *, +, 1.)
+        line = line
+          .replace(/^[-*+]\s+\[[ xX]\]\s+/, '')
+          .replace(/^[-*+]\s+/, '')
+          .replace(/^\d+[.)]\s+/, '')
+          .trim();
+
+        if (line) {
+          parsed.push(line);
+        }
+      }
+
+      return buildUniqueDictionary(parsed);
+    }
+
+    /**
+     * ============================================================================
+     * 2. MOTOR DE AUDIO ARCADE SINTETIZADO (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+     * ============================================================================
+     */
+    class ArcadeAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playLeverPull() {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          for (let i = 0; i < 4; i++) {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(160 + i * 45, now + i * 0.035);
+            osc.frequency.exponentialRampToValueAtTime(75, now + i * 0.035 + 0.03);
+
+            gain.gain.setValueAtTime(0.14, now + i * 0.035);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.035 + 0.032);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.035);
+            osc.stop(now + i * 0.035 + 0.035);
+          }
+        } catch (err) {}
+      }
+
+      playTick(pitchMultiplier = 1) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520 * pitchMultiplier, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.022);
+
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.026);
+        } catch (err) {}
+      }
+
+      playReelStop(isSecondReel = false) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          const baseFreq = isSecondReel ? 135 : 165;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.11);
+
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        } catch (err) {}
+      }
+
+      playJackpot() {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+
+          notes.forEach((freq, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            const start = now + idx * 0.065;
+            osc.frequency.setValueAtTime(freq, start);
+
+            gain.gain.setValueAtTime(0.14, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.25);
+          });
+        } catch (err) {}
+      }
+
+      playClick(freq = 580) {
+        if (this.muted) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.7, now + 0.05);
+
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        } catch (err) {}
+      }
+    }
+
+    const audio = new ArcadeAudioEngine();
+
+    /**
+     * ============================================================================
+     * 3. ESTADO DE LA APLICACIÓN Y REFERENCIAS AL DOM
+     * ============================================================================
+     */
+    const state = {
+      isSpinning: false,
+      spinCount: 0,
+      holdVerb: false,
+      holdFriction: false,
+      currentVerb: null,
+      currentFriction: null,
+      cooldownEnabled: false,
+      cooldownLimit: 20,
+      recentVerbs: [],
+      recentFrictions: [],
+      historyMode: 'separate', // 'separate' | 'combined'
+      separateVerbs: [],
+      separateFrictions: [],
+      combinedPairs: [],
+      ledStep: 0,
+      ledTimer: null,
+      toastTimer: null,
+      verbsSource: 'default', // 'default' | 'md-root' | 'md-file'
+      frictionsSource: 'default'
+    };
+
+    const el = {
+      dictVerbsCount: document.getElementById('dictVerbsCount'),
+      dictFrictionsCount: document.getElementById('dictFrictionsCount'),
+      btnToggleMdPanel: document.getElementById('btnToggleMdPanel'),
+      mdStatusDot: document.getElementById('mdStatusDot'),
+      mdSourcePanel: document.getElementById('mdSourcePanel'),
+      mdStatusMessage: document.getElementById('mdStatusMessage'),
+      btnReloadMd: document.getElementById('btnReloadMd'),
+      btnDownloadVerbsMd: document.getElementById('btnDownloadVerbsMd'),
+      btnDownloadFrictionsMd: document.getElementById('btnDownloadFrictionsMd'),
+      inputVerbsMd: document.getElementById('inputVerbsMd'),
+      inputFrictionsMd: document.getElementById('inputFrictionsMd'),
+      btnToggleCooldown: document.getElementById('btnToggleCooldown'),
+      cooldownLabel: document.getElementById('cooldownLabel'),
+      btnToggleGuide: document.getElementById('btnToggleGuide'),
+      guidePanel: document.getElementById('guidePanel'),
+      btnMute: document.getElementById('btnMute'),
+      soundIconOn: document.getElementById('soundIconOn'),
+      soundIconOff: document.getElementById('soundIconOff'),
+      soundLabel: document.getElementById('soundLabel'),
+      slotCabinet: document.getElementById('slotCabinet'),
+      ledRowTop: document.getElementById('ledRowTop'),
+      ledRowBottom: document.getElementById('ledRowBottom'),
+      reelWindowVerb: document.getElementById('reelWindowVerb'),
+      reelStripVerb: document.getElementById('reelStripVerb'),
+      btnHoldVerb: document.getElementById('btnHoldVerb'),
+      reelWindowFriction: document.getElementById('reelWindowFriction'),
+      reelStripFriction: document.getElementById('reelStripFriction'),
+      btnHoldFriction: document.getElementById('btnHoldFriction'),
+      spinCounter: document.getElementById('spinCounter'),
+      currentComboBanner: document.getElementById('currentComboBanner'),
+      btnSaveManual: document.getElementById('btnSaveManual'),
+      btnSpin: document.getElementById('btnSpin'),
+      leverArm: document.getElementById('leverArm'),
+      btnClearHistory: document.getElementById('btnClearHistory'),
+      modeLabelSeparate: document.getElementById('modeLabelSeparate'),
+      modeLabelCombined: document.getElementById('modeLabelCombined'),
+      modeSwitchBtn: document.getElementById('modeSwitchBtn'),
+      modeSwitchThumb: document.getElementById('modeSwitchThumb'),
+      switchTextLeft: document.getElementById('switchTextLeft'),
+      switchTextRight: document.getElementById('switchTextRight'),
+      modeDescription: document.getElementById('modeDescription'),
+      historyContainer: document.getElementById('historyContainer'),
+      chkMarkdownFormat: document.getElementById('chkMarkdownFormat'),
+      chkAnalysisTemplate: document.getElementById('chkAnalysisTemplate'),
+      btnCopyClipboard: document.getElementById('btnCopyClipboard'),
+      copyIconDefault: document.getElementById('copyIconDefault'),
+      copyIconSuccess: document.getElementById('copyIconSuccess'),
+      copyBtnText: document.getElementById('copyBtnText'),
+      toastNotification: document.getElementById('toastNotification'),
+      toastMessage: document.getElementById('toastMessage')
+    };
+
+    /**
+     * ============================================================================
+     * 4. LUCES LED DE MARQUESINA ARCADE
+     * ============================================================================
+     */
+    function initMarqueeLEDs() {
+      const count = 14;
+      [el.ledRowTop, el.ledRowBottom].forEach(row => {
+        if (!row) return;
+        row.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const bulb = document.createElement('span');
+          bulb.className = 'led-bulb';
+          row.appendChild(bulb);
+        }
+      });
+      startLEDLoop(false);
+    }
+
+    function startLEDLoop(fastMode = false) {
+      if (state.ledTimer) {
+        clearInterval(state.ledTimer);
+        state.ledTimer = null;
+      }
+      const intervalMs = fastMode ? 90 : 320;
+      const topBulbs = Array.from(el.ledRowTop.children);
+      const bottomBulbs = Array.from(el.ledRowBottom.children);
+
+      state.ledTimer = setInterval(() => {
+        state.ledStep = (state.ledStep + 1) % 3;
+        topBulbs.forEach((bulb, idx) => {
+          bulb.className = 'led-bulb';
+          if ((idx + state.ledStep) % 3 === 0) {
+            bulb.classList.add(fastMode ? 'active-amber' : 'active-cyan');
+          }
+        });
+        bottomBulbs.forEach((bulb, idx) => {
+          bulb.className = 'led-bulb';
+          if ((idx + (2 - state.ledStep)) % 3 === 0) {
+            bulb.classList.add(fastMode ? 'active-amber' : 'active-magenta');
+          }
+        });
+      }, intervalMs);
+    }
+
+    /**
+     * ============================================================================
+     * 5. LÓGICA DE CARRETES, ANIMACIÓN FÍSICA Y SELECCIÓN ALEATORIA
+     * ============================================================================
+     */
+    function pickRandomItem(dictionary, excludeItem = null) {
+      if (dictionary.length === 0) return '';
+      if (dictionary.length === 1) return dictionary[0];
+      let candidate = dictionary[Math.floor(Math.random() * dictionary.length)];
+      let safety = 0;
+      while (candidate === excludeItem && safety < 15) {
+        candidate = dictionary[Math.floor(Math.random() * dictionary.length)];
+        safety++;
+      }
+      return candidate;
+    }
+
+    function pushToRecent(recentList, word, limit) {
+      if (!word) return;
+      const existingIdx = recentList.indexOf(word);
+      if (existingIdx !== -1) {
+        recentList.splice(existingIdx, 1);
+      }
+      recentList.push(word);
+      while (recentList.length > limit) {
+        recentList.shift();
+      }
+    }
+
+    function pickNextWord(dictionary, currentItem, recentList) {
+      if (dictionary.length === 0) return '';
+      if (dictionary.length === 1) return dictionary[0];
+
+      if (!state.cooldownEnabled) {
+        return pickRandomItem(dictionary, currentItem);
+      }
+
+      // Ajusta la ventana si el diccionario personalizado tiene 20 palabras o menos
+      const effectiveWindow = Math.min(state.cooldownLimit, Math.max(1, dictionary.length - 1));
+      const blockedSet = new Set(recentList.slice(-effectiveWindow));
+      if (currentItem) blockedSet.add(currentItem);
+
+      const candidates = dictionary.filter(item => !blockedSet.has(item));
+      if (candidates.length > 0) {
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      return pickRandomItem(dictionary, currentItem);
+    }
+
+    function createReelCell(text, theme, isCenter = false) {
+      const cell = document.createElement('div');
+      cell.className = 'reel-item';
+
+      const span = document.createElement('span');
+      const isLong = text.length > 22;
+      const isMedium = text.length > 15;
+      const sizeClass = isLong
+        ? 'text-sm sm:text-base leading-tight'
+        : isMedium
+          ? 'text-base sm:text-lg leading-tight'
+          : 'text-lg sm:text-xl leading-tight';
+
+      if (isCenter) {
+        span.className = theme === 'cyan'
+          ? `font-arcade font-bold uppercase tracking-wide text-cyan-300 drop-shadow-[0_0_10px_rgba(0,243,255,0.45)] ${sizeClass}`
+          : `font-arcade font-bold uppercase tracking-wide text-fuchsia-300 drop-shadow-[0_0_10px_rgba(255,0,127,0.45)] ${sizeClass}`;
+      } else {
+        span.className = `font-arcade font-semibold uppercase tracking-wide text-slate-500/75 ${sizeClass}`;
+      }
+
+      span.textContent = text;
+      cell.appendChild(span);
+      return cell;
+    }
+
+    function renderStaticReel(stripEl, centerWord, dictionary, theme) {
+      stripEl.innerHTML = '';
+      stripEl.style.transform = 'translateY(0px)';
+
+      const topWord = pickRandomItem(dictionary, centerWord);
+      const bottomWord = pickRandomItem(dictionary, centerWord);
+
+      stripEl.appendChild(createReelCell(topWord, theme, false));
+      stripEl.appendChild(createReelCell(centerWord, theme, true));
+      stripEl.appendChild(createReelCell(bottomWord, theme, false));
+    }
+
+    function smoothReelEase(t) {
+      return 1 - Math.pow(1 - t, 3.2);
+    }
+
+    function animateReel({ stripEl, windowEl, currentWord, targetWord, dictionary, theme, durationMs, isSecondReel }) {
+      return new Promise(resolve => {
+        const cellHeight = 70;
+        const totalSteps = isSecondReel ? 38 : 28;
+        const items = [];
+
+        items.push(pickRandomItem(dictionary, currentWord));
+        items.push(currentWord);
+
+        for (let i = 2; i < totalSteps - 2; i++) {
+          items.push(pickRandomItem(dictionary));
+        }
+
+        items.push(targetWord);
+        items.push(pickRandomItem(dictionary, targetWord));
+
+        stripEl.innerHTML = '';
+        items.forEach((word, idx) => {
+          const isFinalCenter = idx === totalSteps - 2;
+          stripEl.appendChild(createReelCell(word, theme, isFinalCenter));
+        });
+
+        stripEl.style.transform = 'translateY(0px)';
+        windowEl.classList.add('reel-spinning');
+
+        const maxOffset = (totalSteps - 3) * cellHeight;
+        let lastTickRow = 0;
+        const startTime = performance.now();
+
+        function step(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / durationMs, 1);
+          const eased = smoothReelEase(progress);
+          const currentOffset = eased * maxOffset;
+
+          stripEl.style.transform = `translateY(-${currentOffset}px)`;
+
+          const currentRow = Math.floor(currentOffset / cellHeight);
+          if (currentRow > lastTickRow) {
+            lastTickRow = currentRow;
+            audio.playTick(isSecondReel ? 0.92 : 1.08);
+          }
+
+          if (progress < 1) {
+            requestAnimationFrame(step);
+          } else {
+            windowEl.classList.remove('reel-spinning');
+            renderStaticReel(stripEl, targetWord, dictionary, theme);
+            audio.playReelStop(isSecondReel);
+            resolve();
+          }
+        }
+
+        requestAnimationFrame(step);
+      });
+    }
+
+    function updateHoldButtonUI(btn, isHeld, color) {
+      if (isHeld) {
+        btn.textContent = 'FIJADO (HOLD): ON';
+        btn.className = color === 'cyan'
+          ? 'mt-2.5 w-full py-1.5 px-3 rounded-lg text-xs font-mono-code font-bold uppercase border transition cursor-pointer bg-cyan-500/20 border-cyan-400 text-cyan-300 shadow-[0_0_12px_rgba(0,243,255,0.25)]'
+          : 'mt-2.5 w-full py-1.5 px-3 rounded-lg text-xs font-mono-code font-bold uppercase border transition cursor-pointer bg-fuchsia-500/20 border-fuchsia-400 text-fuchsia-300 shadow-[0_0_12px_rgba(255,0,127,0.25)]';
+      } else {
+        btn.textContent = 'FIJAR (HOLD): OFF';
+        btn.className = color === 'cyan'
+          ? 'mt-2.5 w-full py-1.5 px-3 rounded-lg text-xs font-mono-code font-bold uppercase border transition cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-cyan-300 hover:border-cyan-500/50'
+          : 'mt-2.5 w-full py-1.5 px-3 rounded-lg text-xs font-mono-code font-bold uppercase border transition cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-fuchsia-300 hover:border-fuchsia-500/50';
+      }
+    }
+
+    async function spinMachine() {
+      if (state.isSpinning) return;
+      if (state.holdVerb && state.holdFriction) {
+        audio.playClick(300);
+        showToast('Tienes ambos rodillos fijados. Libera al menos uno para girar.');
+        return;
+      }
+
+      state.isSpinning = true;
+      el.btnSpin.disabled = true;
+      el.btnSaveManual.disabled = true;
+      el.btnSpin.classList.add('pressed');
+
+      if (el.leverArm) {
+        el.leverArm.classList.add('pulled');
+        setTimeout(() => el.leverArm.classList.remove('pulled'), 340);
+      }
+
+      audio.playLeverPull();
+      startLEDLoop(true);
+
+      el.currentComboBanner.textContent = 'GIRANDO ENGRANAJES...';
+      el.currentComboBanner.className = 'font-arcade font-bold text-sm sm:text-base text-center tracking-wide text-slate-400 animate-pulse';
+
+      const nextVerb = state.holdVerb
+        ? state.currentVerb
+        : pickNextWord(VERBS_DICTIONARY, state.currentVerb, state.recentVerbs);
+
+      const nextFriction = state.holdFriction
+        ? state.currentFriction
+        : pickNextWord(FRICTIONS_DICTIONARY, state.currentFriction, state.recentFrictions);
+
+      const promises = [];
+
+      if (!state.holdVerb) {
+        promises.push(animateReel({
+          stripEl: el.reelStripVerb,
+          windowEl: el.reelWindowVerb,
+          currentWord: state.currentVerb || VERBS_DICTIONARY[0],
+          targetWord: nextVerb,
+          dictionary: VERBS_DICTIONARY,
+          theme: 'cyan',
+          durationMs: 1150,
+          isSecondReel: false
+        }));
+      }
+
+      if (!state.holdFriction) {
+        promises.push(animateReel({
+          stripEl: el.reelStripFriction,
+          windowEl: el.reelWindowFriction,
+          currentWord: state.currentFriction || FRICTIONS_DICTIONARY[0],
+          targetWord: nextFriction,
+          dictionary: FRICTIONS_DICTIONARY,
+          theme: 'magenta',
+          durationMs: 1650,
+          isSecondReel: true
+        }));
+      }
+
+      await Promise.all(promises);
+
+      if (!state.holdVerb) {
+        pushToRecent(state.recentVerbs, nextVerb, state.cooldownLimit);
+      }
+      if (!state.holdFriction) {
+        pushToRecent(state.recentFrictions, nextFriction, state.cooldownLimit);
+      }
+
+      state.currentVerb = nextVerb;
+      state.currentFriction = nextFriction;
+      state.spinCount += 1;
+
+      el.spinCounter.textContent = state.spinCount;
+      el.currentComboBanner.innerHTML = `<span class="text-cyan-300">${escapeHtml(nextVerb)}</span> <span class="text-slate-500 mx-1">+</span> <span class="text-fuchsia-300">${escapeHtml(nextFriction)}</span>`;
+      el.currentComboBanner.className = 'font-arcade font-bold text-sm sm:text-base text-center tracking-wide';
+
+      recordSpinResult(nextVerb, nextFriction);
+
+      el.slotCabinet.classList.remove('jackpot-flash');
+      void el.slotCabinet.offsetWidth;
+      el.slotCabinet.classList.add('jackpot-flash');
+
+      audio.playJackpot();
+      startLEDLoop(false);
+
+      state.isSpinning = false;
+      el.btnSpin.disabled = false;
+      el.btnSaveManual.disabled = false;
+      el.btnSpin.classList.remove('pressed');
+    }
+
+    /**
+     * ============================================================================
+     * 6. HISTORIAL DUAL (SEPARADOS VS COMBINADOS) Y COPIADO AL PORTAPAPELES
+     * ============================================================================
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function recordSpinResult(verb, friction) {
+      if (!state.holdVerb) {
+        state.separateVerbs.push(verb);
+      }
+      if (!state.holdFriction) {
+        state.separateFrictions.push(friction);
+      }
+      state.combinedPairs.push({
+        id: Date.now() + Math.random(),
+        spin: state.spinCount,
+        verb,
+        friction
+      });
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const container = el.historyContainer;
+      const isEmpty = state.historyMode === 'separate'
+        ? (state.separateVerbs.length === 0 && state.separateFrictions.length === 0)
+        : state.combinedPairs.length === 0;
+
+      if (isEmpty) {
+        container.innerHTML = `
+          <div class="h-[230px] rounded-xl border border-dashed border-slate-800 bg-slate-950/40 flex flex-col items-center justify-center text-center p-6 text-slate-500">
+            <svg class="w-9 h-9 mb-2 text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            <p class="text-xs font-medium text-slate-400">Aún no hay tiradas registradas</p>
+            <p class="text-[11px] mt-1">Gira los rodillos para acumular verbos y fricciones.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.historyMode === 'separate') {
+        const verbsHtml = state.separateVerbs.map((v, idx) => `
+          <li class="group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800/90 text-xs text-cyan-200">
+            <span class="truncate"><span class="text-slate-600 font-mono-code mr-1.5">${idx + 1}.</span>${escapeHtml(v)}</span>
+            <button type="button" data-del-verb="${idx}" class="opacity-60 hover:opacity-100 text-slate-500 hover:text-rose-400 transition cursor-pointer" title="Quitar verbo">×</button>
+          </li>
+        `).join('');
+
+        const frictionsHtml = state.separateFrictions.map((f, idx) => `
+          <li class="group flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800/90 text-xs text-fuchsia-200">
+            <span class="truncate"><span class="text-slate-600 font-mono-code mr-1.5">${idx + 1}.</span>${escapeHtml(f)}</span>
+            <button type="button" data-del-friction="${idx}" class="opacity-60 hover:opacity-100 text-slate-500 hover:text-rose-400 transition cursor-pointer" title="Quitar fricción">×</button>
+          </li>
+        `).join('');
+
+        container.innerHTML = `
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-mono-code uppercase text-cyan-400 mb-2 px-1">
+                <span>Verbos</span>
+                <span class="px-1.5 py-0.2 rounded bg-cyan-500/10 border border-cyan-500/30">${state.separateVerbs.length}</span>
+              </div>
+              <ul class="space-y-1.5">${verbsHtml || '<li class="text-[11px] text-slate-600 px-1">Vacío</li>'}</ul>
+            </div>
+            <div>
+              <div class="flex items-center justify-between text-[11px] font-mono-code uppercase text-fuchsia-400 mb-2 px-1">
+                <span>Fricciones</span>
+                <span class="px-1.5 py-0.2 rounded bg-fuchsia-500/10 border border-fuchsia-500/30">${state.separateFrictions.length}</span>
+              </div>
+              <ul class="space-y-1.5">${frictionsHtml || '<li class="text-[11px] text-slate-600 px-1">Vacío</li>'}</ul>
+            </div>
+          </div>
+        `;
+      } else {
+        const pairsHtml = state.combinedPairs.map((pair, idx) => `
+          <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-slate-950/85 border border-slate-800 hover:border-amber-500/40 transition text-xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[10px] font-mono-code text-slate-500 shrink-0">#${idx + 1}</span>
+              <span class="font-semibold text-cyan-300 truncate">${escapeHtml(pair.verb)}</span>
+              <span class="text-slate-600 font-bold">+</span>
+              <span class="font-semibold text-fuchsia-300 truncate">${escapeHtml(pair.friction)}</span>
+            </div>
+            <button type="button" data-del-pair="${idx}" class="text-slate-500 hover:text-rose-400 text-sm leading-none px-1 cursor-pointer" title="Eliminar par">×</button>
+          </li>
+        `).join('');
+
+        container.innerHTML = `
+          <div class="flex items-center justify-between text-[11px] font-mono-code uppercase text-amber-300 mb-2 px-1">
+            <span>Pares combinados</span>
+            <span class="px-1.5 py-0.2 rounded bg-amber-500/10 border border-amber-500/30">${state.combinedPairs.length}</span>
+          </div>
+          <ul class="space-y-1.5">${pairsHtml}</ul>
+        `;
+      }
+    }
+
+    function toggleHistoryMode() {
+      state.historyMode = state.historyMode === 'separate' ? 'combined' : 'separate';
+      const isCombined = state.historyMode === 'combined';
+
+      el.modeSwitchBtn.setAttribute('aria-checked', String(isCombined));
+      audio.playClick(isCombined ? 680 : 520);
+
+      if (isCombined) {
+        el.modeSwitchThumb.style.transform = 'translateX(100%)';
+        el.modeSwitchThumb.className = 'w-1/2 h-full rounded-md bg-gradient-to-r from-amber-500 to-fuchsia-500 shadow-[0_0_15px_rgba(255,0,127,0.4)] transition-all duration-300 ease-out';
+        el.switchTextLeft.className = 'text-center text-slate-400 transition-colors';
+        el.switchTextRight.className = 'text-center text-slate-950 transition-colors';
+        el.modeLabelSeparate.className = 'text-slate-500 font-bold transition';
+        el.modeLabelCombined.className = 'text-amber-400 font-bold transition';
+        el.modeDescription.innerHTML = 'Mantiene unidos cada <strong class="text-cyan-300">Verbo</strong> con su <strong class="text-fuchsia-300">Fricción</strong> exactamente como salieron en la tirada para evaluarlos juntos.';
+      } else {
+        el.modeSwitchThumb.style.transform = 'translateX(0%)';
+        el.modeSwitchThumb.className = 'w-1/2 h-full rounded-md bg-gradient-to-r from-cyan-500 to-cyan-400 shadow-[0_0_15px_rgba(0,243,255,0.4)] transition-all duration-300 ease-out';
+        el.switchTextLeft.className = 'text-center text-slate-950 transition-colors';
+        el.switchTextRight.className = 'text-center text-slate-400 transition-colors';
+        el.modeLabelSeparate.className = 'text-cyan-400 font-bold transition';
+        el.modeLabelCombined.className = 'text-slate-500 font-bold transition';
+        el.modeDescription.innerHTML = 'Acumula los <strong class="text-cyan-300">Verbos</strong> y las <strong class="text-fuchsia-300">Fricciones</strong> en dos columnas independientes para cruzarlos libremente en tu cuaderno.';
+      }
+
+      renderHistory();
+    }
+
+    function clearHistory() {
+      state.separateVerbs = [];
+      state.separateFrictions = [];
+      state.combinedPairs = [];
+      audio.playClick(340);
+      renderHistory();
+      showToast('Bóveda de salidas vaciada');
+    }
+
+    function buildExportText() {
+      const useCheckboxes = el.chkMarkdownFormat.checked;
+      const includeTemplate = el.chkAnalysisTemplate.checked;
+      const prefix = useCheckboxes ? '- [ ] ' : '- ';
+
+      if (state.historyMode === 'separate') {
+        if (state.separateVerbs.length === 0 && state.separateFrictions.length === 0) return '';
+
+        const lines = ['## Verbos'];
+        if (state.separateVerbs.length === 0) {
+          lines.push(`${prefix}(Sin verbos)`);
+        } else {
+          state.separateVerbs.forEach(v => lines.push(`${prefix}${v}`));
+        }
+
+        lines.push('', '## Fricciones');
+        if (state.separateFrictions.length === 0) {
+          lines.push(`${prefix}(Sin fricciones)`);
+        } else {
+          state.separateFrictions.forEach(f => lines.push(`${prefix}${f}`));
+        }
+
+        if (includeTemplate) {
+          lines.push(
+            '',
+            '## Cruce 1: [Verbo + Fricción]',
+            '- **Qué pierde el jugador:** ',
+            '- **Qué gana el jugador:** ',
+            '- **Bucle de 10 segundos:** '
+          );
+        }
+        return lines.join('\n');
+      } else {
+        if (state.combinedPairs.length === 0) return '';
+
+        const lines = ['## Combinaciones (Verbo + Fricción)'];
+        state.combinedPairs.forEach(pair => {
+          lines.push(`${prefix}${pair.verb} + ${pair.friction}`);
+          if (includeTemplate) {
+            lines.push('  - **Qué pierde:** ');
+            lines.push('  - **Qué gana:** ');
+            lines.push('  - **Bucle de 10s:** ');
+          }
+        });
+        return lines.join('\n');
+      }
+    }
+
+    function copyHistoryToClipboard() {
+      const text = buildExportText();
+      if (!text) {
+        audio.playClick(300);
+        showToast('No hay salidas en la bóveda para copiar');
+        return;
+      }
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      textarea.setSelectionRange(0, textarea.value.length);
+
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (err) {
+        copied = false;
+      }
+      document.body.removeChild(textarea);
+
+      if (copied) {
+        audio.playClick(780);
+        el.copyIconDefault.classList.add('hidden');
+        el.copyIconSuccess.classList.remove('hidden');
+        el.copyBtnText.textContent = '¡COPIADO!';
+        showToast(state.historyMode === 'separate'
+          ? 'Listas separadas copiadas al portapapeles'
+          : 'Pares combinados copiados al portapapeles');
+
+        setTimeout(() => {
+          el.copyIconDefault.classList.remove('hidden');
+          el.copyIconSuccess.classList.add('hidden');
+          el.copyBtnText.textContent = 'COPIAR AL PORTAPAPELES';
+        }, 1800);
+      } else {
+        showToast('No se pudo copiar automáticamente');
+      }
+    }
+
+    function showToast(message) {
+      el.toastMessage.textContent = message;
+      el.toastNotification.classList.remove('translate-y-20', 'opacity-0');
+      el.toastNotification.classList.add('translate-y-0', 'opacity-100');
+
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => {
+        el.toastNotification.classList.add('translate-y-20', 'opacity-0');
+        el.toastNotification.classList.remove('translate-y-0', 'opacity-100');
+      }, 2600);
+    }
+
+    /**
+     * ============================================================================
+     * 7. CARGA DE ARCHIVOS MARKDOWN EXTERNOS (verbos.md y fricciones.md)
+     * ============================================================================
+     */
+    function updateMdStatusUI() {
+      const vLabel = state.verbsSource === 'md-root'
+        ? 'verbos.md (raíz)'
+        : state.verbsSource === 'md-file'
+          ? 'verbos.md (local)'
+          : 'diccionario interno';
+      const fLabel = state.frictionsSource === 'md-root'
+        ? 'fricciones.md (raíz)'
+        : state.frictionsSource === 'md-file'
+          ? 'fricciones.md (local)'
+          : 'diccionario interno';
+
+      const anyExternal = state.verbsSource !== 'default' || state.frictionsSource !== 'default';
+      el.mdStatusDot.className = anyExternal
+        ? 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]'
+        : 'w-2 h-2 rounded-full bg-amber-400';
+
+      el.mdStatusMessage.innerHTML = `Fuente activa: <strong class="text-cyan-300">${vLabel}</strong> (${VERBS_DICTIONARY.length}) · <strong class="text-fuchsia-300">${fLabel}</strong> (${FRICTIONS_DICTIONARY.length})`;
+    }
+
+    function applyLoadedDictionaries({ resetReels = true } = {}) {
+      el.dictVerbsCount.textContent = VERBS_DICTIONARY.length;
+      el.dictFrictionsCount.textContent = FRICTIONS_DICTIONARY.length;
+
+      state.recentVerbs = state.recentVerbs.filter(v => VERBS_DICTIONARY.includes(v));
+      state.recentFrictions = state.recentFrictions.filter(f => FRICTIONS_DICTIONARY.includes(f));
+
+      if (resetReels && !state.isSpinning) {
+        if (!state.currentVerb || !VERBS_DICTIONARY.includes(state.currentVerb)) {
+          state.currentVerb = VERBS_DICTIONARY[0] || 'Sin verbos';
+          state.holdVerb = false;
+          updateHoldButtonUI(el.btnHoldVerb, false, 'cyan');
+        }
+        if (!state.currentFriction || !FRICTIONS_DICTIONARY.includes(state.currentFriction)) {
+          state.currentFriction = FRICTIONS_DICTIONARY[0] || 'Sin fricciones';
+          state.holdFriction = false;
+          updateHoldButtonUI(el.btnHoldFriction, false, 'magenta');
+        }
+        if (state.recentVerbs.length === 0 && state.currentVerb) {
+          pushToRecent(state.recentVerbs, state.currentVerb, state.cooldownLimit);
+        }
+        if (state.recentFrictions.length === 0 && state.currentFriction) {
+          pushToRecent(state.recentFrictions, state.currentFriction, state.cooldownLimit);
+        }
+        renderStaticReel(el.reelStripVerb, state.currentVerb, VERBS_DICTIONARY, 'cyan');
+        renderStaticReel(el.reelStripFriction, state.currentFriction, FRICTIONS_DICTIONARY, 'magenta');
+      }
+
+      updateMdStatusUI();
+    }
+
+    async function loadMarkdownFromRoot(notifyUser = false) {
+      let loadedCount = 0;
+
+      try {
+        const resVerbs = await fetch('./verbos.md', { cache: 'no-store' });
+        if (resVerbs.ok) {
+          const text = await resVerbs.text();
+          const parsed = parseMarkdownDictionary(text);
+          if (parsed.length > 0) {
+            VERBS_DICTIONARY = parsed;
+            state.verbsSource = 'md-root';
+            loadedCount++;
+          }
+        }
+      } catch (err) {}
+
+      try {
+        const resFrictions = await fetch('./fricciones.md', { cache: 'no-store' });
+        if (resFrictions.ok) {
+          const text = await resFrictions.text();
+          const parsed = parseMarkdownDictionary(text);
+          if (parsed.length > 0) {
+            FRICTIONS_DICTIONARY = parsed;
+            state.frictionsSource = 'md-root';
+            loadedCount++;
+          }
+        }
+      } catch (err) {}
+
+      applyLoadedDictionaries({ resetReels: true });
+
+      if (notifyUser) {
+        audio.playClick(loadedCount > 0 ? 720 : 420);
+        if (loadedCount > 0) {
+          showToast(`Cargados ${loadedCount} archivo(s) .md desde la raíz`);
+        } else {
+          showToast('No se detectaron verbos.md / fricciones.md en raíz (usando respaldo)');
+        }
+      }
+    }
+
+    function handleLocalMdUpload(file, type) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const parsed = parseMarkdownDictionary(String(reader.result || ''));
+        if (parsed.length === 0) {
+          showToast(`El archivo ${file.name} está vacío o no tiene líneas válidas`);
+          return;
+        }
+        if (type === 'verbs') {
+          VERBS_DICTIONARY = parsed;
+          state.verbsSource = 'md-file';
+        } else {
+          FRICTIONS_DICTIONARY = parsed;
+          state.frictionsSource = 'md-file';
+        }
+        applyLoadedDictionaries({ resetReels: true });
+        audio.playClick(740);
+        showToast(`${file.name} cargado (${parsed.length} entradas)`);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function downloadMarkdownFile(filename, title, list) {
+      const content = `# ${title}\n\n` + list.join('\n') + '\n';
+      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      audio.playClick(640);
+      showToast(`Plantilla ${filename} descargada`);
+    }
+
+    /**
+     * ============================================================================
+     * 8. INICIALIZACIÓN Y EVENTOS DE INTERFAZ
+     * ============================================================================
+     */
+    function initApp() {
+      initMarqueeLEDs();
+
+      // Selección inicial aleatoria
+      state.currentVerb = pickRandomItem(VERBS_DICTIONARY);
+      state.currentFriction = pickRandomItem(FRICTIONS_DICTIONARY);
+      applyLoadedDictionaries({ resetReels: true });
+      renderHistory();
+
+      // Intentar cargar verbos.md y fricciones.md desde la raíz automáticamente
+      loadMarkdownFromRoot(false);
+
+      // Botón girar y palanca física
+      el.btnSpin.addEventListener('click', spinMachine);
+      if (el.leverArm) {
+        el.leverArm.addEventListener('click', spinMachine);
+        el.leverArm.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            spinMachine();
+          }
+        });
+      }
+
+      // Barra espaciadora para girar (si no se está escribiendo en un input)
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Space') {
+          const tag = document.activeElement ? document.activeElement.tagName : '';
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+          e.preventDefault();
+          spinMachine();
+        }
+      });
+
+      // Botones FIJAR (HOLD)
+      el.btnHoldVerb.addEventListener('click', () => {
+        if (state.isSpinning) return;
+        state.holdVerb = !state.holdVerb;
+        updateHoldButtonUI(el.btnHoldVerb, state.holdVerb, 'cyan');
+        audio.playClick(state.holdVerb ? 660 : 440);
+      });
+
+      el.btnHoldFriction.addEventListener('click', () => {
+        if (state.isSpinning) return;
+        state.holdFriction = !state.holdFriction;
+        updateHoldButtonUI(el.btnHoldFriction, state.holdFriction, 'magenta');
+        audio.playClick(state.holdFriction ? 660 : 440);
+      });
+
+      // Re-anotar combinación actual
+      el.btnSaveManual.addEventListener('click', () => {
+        if (!state.currentVerb || !state.currentFriction) return;
+        recordSpinResult(state.currentVerb, state.currentFriction);
+        audio.playClick(620);
+        showToast('Combinación re-anotada en la bóveda');
+      });
+
+      // Interruptor dual de historial y borrado individual
+      el.modeSwitchBtn.addEventListener('click', toggleHistoryMode);
+      el.btnClearHistory.addEventListener('click', clearHistory);
+
+      el.historyContainer.addEventListener('click', e => {
+        const delVerbBtn = e.target.closest('[data-del-verb]');
+        if (delVerbBtn) {
+          const idx = Number(delVerbBtn.dataset.delVerb);
+          state.separateVerbs.splice(idx, 1);
+          audio.playClick(380);
+          renderHistory();
+          return;
+        }
+
+        const delFrictionBtn = e.target.closest('[data-del-friction]');
+        if (delFrictionBtn) {
+          const idx = Number(delFrictionBtn.dataset.delFriction);
+          state.separateFrictions.splice(idx, 1);
+          audio.playClick(380);
+          renderHistory();
+          return;
+        }
+
+        const delPairBtn = e.target.closest('[data-del-pair]');
+        if (delPairBtn) {
+          const idx = Number(delPairBtn.dataset.delPair);
+          state.combinedPairs.splice(idx, 1);
+          audio.playClick(380);
+          renderHistory();
+        }
+      });
+
+      // Copiar al portapapeles
+      el.btnCopyClipboard.addEventListener('click', copyHistoryToClipboard);
+
+      // Activar / Desactivar Cooldown de 20 palabras
+      el.btnToggleCooldown.addEventListener('click', () => {
+        state.cooldownEnabled = !state.cooldownEnabled;
+        el.btnToggleCooldown.setAttribute('aria-pressed', String(state.cooldownEnabled));
+
+        if (state.cooldownEnabled) {
+          if (state.currentVerb) pushToRecent(state.recentVerbs, state.currentVerb, state.cooldownLimit);
+          if (state.currentFriction) pushToRecent(state.recentFrictions, state.currentFriction, state.cooldownLimit);
+
+          audio.playClick(740);
+          el.cooldownLabel.textContent = 'Cooldown 20: ON';
+          el.btnToggleCooldown.className = 'px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/70 text-xs font-medium text-cyan-300 shadow-[0_0_12px_rgba(0,243,255,0.25)] transition flex items-center gap-1.5 cursor-pointer';
+          showToast('Cooldown ON: no se repetirán las últimas 20 palabras');
+        } else {
+          audio.playClick(460);
+          el.cooldownLabel.textContent = 'Cooldown 20: OFF';
+          el.btnToggleCooldown.className = 'px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-400 transition flex items-center gap-1.5 cursor-pointer';
+          showToast('Cooldown de 20 palabras desactivado');
+        }
+      });
+
+      // Guía método 20 minutos
+      el.btnToggleGuide.addEventListener('click', () => {
+        el.guidePanel.classList.toggle('hidden');
+        audio.playClick(540);
+      });
+
+      // Panel Archivos .md
+      el.btnToggleMdPanel.addEventListener('click', () => {
+        el.mdSourcePanel.classList.toggle('hidden');
+        audio.playClick(560);
+      });
+
+      el.btnReloadMd.addEventListener('click', () => loadMarkdownFromRoot(true));
+      el.btnDownloadVerbsMd.addEventListener('click', () => {
+        downloadMarkdownFile('verbos.md', 'Verbos de Mecánicas', VERBS_DICTIONARY);
+      });
+      el.btnDownloadFrictionsMd.addEventListener('click', () => {
+        downloadMarkdownFile('fricciones.md', 'Fricciones y Restricciones', FRICTIONS_DICTIONARY);
+      });
+
+      el.inputVerbsMd.addEventListener('change', e => {
+        handleLocalMdUpload(e.target.files[0], 'verbs');
+        e.target.value = '';
+      });
+      el.inputFrictionsMd.addEventListener('change', e => {
+        handleLocalMdUpload(e.target.files[0], 'frictions');
+        e.target.value = '';
+      });
+
+      // Silenciar / Activar Audio
+      el.btnMute.addEventListener('click', () => {
+        const muted = audio.toggleMute();
+        el.soundIconOn.classList.toggle('hidden', muted);
+        el.soundIconOff.classList.toggle('hidden', !muted);
+        el.soundLabel.textContent = muted ? 'Audio OFF' : 'Audio ON';
+        if (!muted) audio.playClick(640);
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
