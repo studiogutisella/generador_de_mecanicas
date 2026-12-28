@@ -1,0 +1,353 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORJA ARCADE // Tragaperras de Mecánicas y Fricciones</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Display Arcade & Monospace -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,500;0,700;1,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- BARRA SUPERIOR DE ESTADO -->
+  <header class="w-full border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-fuchsia-600 p-[2px] shadow-lg shadow-cyan-500/20">
+          <div class="w-full h-full bg-slate-950 rounded-[6px] flex items-center justify-center font-arcade font-bold text-cyan-300 text-lg">
+            77
+          </div>
+        </div>
+        <div>
+          <h1 class="font-arcade font-bold text-lg sm:text-xl tracking-wider uppercase bg-gradient-to-r from-cyan-300 via-white to-fuchsia-400 bg-clip-text text-transparent">
+            FORJA ARCADE // MECÁNICAS
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Ideación rápida de 20 min · Verbo + Fricción</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Contador de diccionario -->
+        <div class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] sm:text-xs font-mono-code text-slate-300">
+          <span><strong class="text-cyan-400" id="dictVerbsCount">0</strong> Verbos</span>
+          <span class="text-slate-600">·</span>
+          <span><strong class="text-fuchsia-400" id="dictFrictionsCount">0</strong> Fricciones</span>
+        </div>
+
+        <!-- Botón fuentes Markdown (.md) -->
+        <button id="btnToggleMdPanel" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-emerald-300 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span>Archivos .md</span>
+          <span id="mdStatusDot" class="w-2 h-2 rounded-full bg-amber-400" title="Estado de archivos externos"></span>
+        </button>
+
+        <!-- Botón Cooldown de 20 palabras -->
+        <button id="btnToggleCooldown" type="button" aria-pressed="false" title="Evita que se repitan las últimas 20 palabras en cada carrete" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-400 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span id="cooldownLabel">Cooldown 20: OFF</span>
+        </button>
+
+        <!-- Botón guía rápida -->
+        <button id="btnToggleGuide" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-amber-300 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Método 20m</span>
+        </button>
+
+        <!-- Botón Mute / Audio -->
+        <button id="btnMute" type="button" aria-label="Alternar sonido" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-cyan-300 transition flex items-center gap-1.5 cursor-pointer">
+          <span id="soundIconOn">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+          </span>
+          <span id="soundIconOff" class="hidden">
+            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+          </span>
+          <span id="soundLabel" class="hidden sm:inline">Audio ON</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Panel colapsable con el método de 20 minutos -->
+    <div id="guidePanel" class="hidden border-t border-slate-800 bg-slate-900/95">
+      <div class="max-w-6xl mx-auto px-4 py-3 text-xs sm:text-sm text-slate-300 grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800">
+          <span class="text-cyan-400 font-arcade font-bold block mb-1">1. SACA 5 VERBOS</span>
+          Acciones centrales que el jugador repetirá cada pocos segundos (ej. <em>cortar, calibrar, desviar</em>).
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800">
+          <span class="text-fuchsia-400 font-arcade font-bold block mb-1">2. SACA 5 FRICCIONES</span>
+          Fuerzas que resisten o cobran un precio por actuar (ej. <em>escasez, ruido, inercia</em>).
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800">
+          <span class="text-amber-400 font-arcade font-bold block mb-1">3. CRUZA 3 COMBINACIONES</span>
+          Anota para cada una: <strong>qué pierde</strong> el jugador, <strong>qué gana</strong> y su <strong>bucle de 10 segundos</strong>.
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800">
+          <span class="text-emerald-400 font-arcade font-bold block mb-1">4. FILTRA EL DISEÑO</span>
+          Descarta lo que sea solo estético ("cambio de skin") y quédate con lo que altere las decisiones.
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel colapsable para gestión de verbos.md y fricciones.md -->
+    <div id="mdSourcePanel" class="hidden border-t border-slate-800 bg-slate-900/95">
+      <div class="max-w-6xl mx-auto px-4 py-3.5 text-xs text-slate-300 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="font-arcade font-bold text-emerald-300 uppercase tracking-wider">Carga automática desde raíz (verbos.md y fricciones.md)</span>
+            <p id="mdStatusMessage" class="text-[11px] text-slate-400 mt-0.5">
+              Comprobando archivos Markdown en la raíz...
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnReloadMd" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-mono-code text-[11px] font-bold transition cursor-pointer">
+              ↻ Recargar .md de raíz
+            </button>
+            <button id="btnDownloadVerbsMd" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-cyan-300 font-mono-code text-[11px] transition cursor-pointer" title="Descargar archivo base verbos.md">
+              ↓ verbos.md
+            </button>
+            <button id="btnDownloadFrictionsMd" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-fuchsia-300 font-mono-code text-[11px] transition cursor-pointer" title="Descargar archivo base fricciones.md">
+              ↓ fricciones.md
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector manual de respaldo por si el navegador bloquea fetch() en modo archivo local file:// -->
+        <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+          <span>¿Abierto directamente con doble clic (<code>file://</code>)? Selecciona tus archivos manualmente aquí:</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-2.5 py-1 rounded bg-slate-950 hover:bg-slate-800 border border-cyan-800/60 text-cyan-300 cursor-pointer transition">
+              <span>Cargar verbos.md</span>
+              <input id="inputVerbsMd" type="file" accept=".md,.txt,text/markdown,text/plain" class="hidden" />
+            </label>
+            <label class="px-2.5 py-1 rounded bg-slate-950 hover:bg-slate-800 border border-fuchsia-800/60 text-fuchsia-300 cursor-pointer transition">
+              <span>Cargar fricciones.md</span>
+              <input id="inputFrictionsMd" type="file" accept=".md,.txt,text/markdown,text/plain" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+
+    <!-- COLUMNA IZQUIERDA (7 cols): MÁQUINA TRAGAPERRAS -->
+    <section class="lg:col-span-7 flex flex-col items-center">
+      <div class="w-full flex items-center justify-center gap-3 sm:gap-4">
+
+        <!-- GABINETE PRINCIPAL -->
+        <div id="slotCabinet" class="cabinet-shell flex-1 rounded-2xl p-4 sm:p-6 relative">
+
+          <!-- Marquesina Superior con Luces LED -->
+          <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 mb-5 relative overflow-hidden">
+            <div class="flex justify-between items-center mb-2 px-1" id="ledRowTop">
+              <!-- LEDs generados por JS -->
+            </div>
+            <div class="text-center py-1">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono-code tracking-widest uppercase bg-amber-500/10 text-amber-300 border border-amber-500/30 mb-1">
+                SISTEMA DE COMBINACIÓN DE DISEÑO
+              </span>
+              <h2 class="font-arcade font-bold text-xl sm:text-2xl tracking-wider text-white drop-shadow-[0_0_10px_rgba(0,243,255,0.4)]">
+                CRUCE DE MECÁNICAS
+              </h2>
+            </div>
+            <div class="flex justify-between items-center mt-2 px-1" id="ledRowBottom">
+              <!-- LEDs generados por JS -->
+            </div>
+          </div>
+
+          <!-- CONTENEDOR DE LOS DOS RODILLOS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mb-5">
+
+            <!-- RODILLO 1: VERBOS -->
+            <div class="flex flex-col">
+              <div class="flex items-center justify-between mb-2 px-1">
+                <span class="font-arcade font-bold text-xs sm:text-sm tracking-widest text-cyan-400 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00f3ff]"></span>
+                  1. VERBO (ACCIÓN)
+                </span>
+              </div>
+
+              <div id="reelWindowVerb" class="reel-window rounded-xl">
+                <div class="payline-bar"></div>
+                <div class="absolute left-0 top-1/2 -translate-y-1/2 w-2.5 h-5 bg-amber-400 rounded-r z-20 shadow-[0_0_10px_#ffae00]"></div>
+                <div class="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-5 bg-amber-400 rounded-l z-20 shadow-[0_0_10px_#ffae00]"></div>
+
+                <div id="reelStripVerb" class="reel-strip">
+                  <!-- Ítems renderizados dinámicamente -->
+                </div>
+              </div>
+
+              <button id="btnHoldVerb" type="button" class="mt-2.5 w-full py-1.5 px-3 rounded-lg text-xs font-mono-code font-bold uppercase border transition cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-cyan-300 hover:border-cyan-500/50">
+                FIJAR (HOLD): OFF
+              </button>
+            </div>
+
+            <!-- RODILLO 2: FRICCIONES / RESTRICCIONES -->
+            <div class="flex flex-col">
+              <div class="flex items-center justify-between mb-2 px-1">
+                <span class="font-arcade font-bold text-xs sm:text-sm tracking-widest text-fuchsia-400 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#ff007f]"></span>
+                  2. FRICCIÓN / COSTO
+                </span>
+              </div>
+
+              <div id="reelWindowFriction" class="reel-window rounded-xl">
+                <div class="payline-bar"></div>
+                <div class="absolute left-0 top-1/2 -translate-y-1/2 w-2.5 h-5 bg-amber-400 rounded-r z-20 shadow-[0_0_10px_#ffae00]"></div>
+                <div class="absolute right-0 top-1/2 -translate-y-1/2 w-2.5 h-5 bg-amber-400 rounded-l z-20 shadow-[0_0_10px_#ffae00]"></div>
+
+                <div id="reelStripFriction" class="reel-strip">
+                  <!-- Ítems renderizados dinámicamente -->
+                </div>
+              </div>
+
+              <button id="btnHoldFriction" type="button" class="mt-2.5 w-full py-1.5 px-3 rounded-lg text-xs font-mono-code font-bold uppercase border transition cursor-pointer bg-slate-900 border-slate-700 text-slate-400 hover:text-fuchsia-300 hover:border-fuchsia-500/50">
+                FIJAR (HOLD): OFF
+              </button>
+            </div>
+
+          </div>
+
+          <!-- DISPLAY DIGITAL DE RESULTADO ACTUAL -->
+          <div class="rounded-xl bg-slate-950 border border-slate-800/90 p-3 sm:p-3.5 mb-5 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-mono-code text-slate-400">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>TIRADA #<span id="spinCounter" class="text-white font-bold">0</span></span>
+            </div>
+            <div id="currentComboBanner" class="font-arcade font-bold text-sm sm:text-base text-center tracking-wide text-amber-300">
+              PULSA TIRAR O BAJA LA PALANCA
+            </div>
+            <button id="btnSaveManual" type="button" title="Volver a guardar esta combinación en el historial" class="text-[11px] font-mono-code px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition cursor-pointer disabled:opacity-40" disabled>
+              + Re-anotar
+            </button>
+          </div>
+
+          <!-- PANEL DE CONTROLES INFERIOR -->
+          <div class="flex flex-col sm:flex-row items-center gap-3">
+            <button id="btnSpin" type="button" class="btn-spin-arcade w-full py-4 px-6 rounded-xl font-arcade font-bold text-lg sm:text-xl tracking-widest text-white uppercase cursor-pointer flex items-center justify-center gap-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>TIRAR RODILLOS</span>
+              <span class="hidden md:inline-block text-[11px] font-mono-code bg-black/35 px-2 py-0.5 rounded border border-white/20">ESPACIO</span>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- PALANCA MECÁNICA LATERAL (Visible en pantallas >= sm) -->
+        <div class="hidden sm:flex flex-col items-center justify-center pt-12 select-none" title="Haz clic para bajar la palanca">
+          <div class="lever-base">
+            <div id="leverArm" class="lever-arm" role="button" tabindex="0" aria-label="Palanca de tragaperras">
+              <div class="lever-knob"></div>
+            </div>
+          </div>
+          <span class="mt-3 text-[10px] font-mono-code uppercase tracking-widest text-slate-500">PALANCA</span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- COLUMNA DERECHA (5 cols): INTERRUPTOR DUAL E HISTORIAL -->
+    <section class="lg:col-span-5 w-full flex flex-col gap-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 shadow-xl">
+
+        <!-- CABECERA DEL HISTORIAL -->
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="font-arcade font-bold text-base sm:text-lg tracking-wider text-white flex items-center gap-2">
+              <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+              <span>BÓVEDA DE SALIDAS</span>
+            </h3>
+            <p class="text-xs text-slate-400">Alterna cómo organizas y copias tus tiradas</p>
+          </div>
+
+          <button id="btnClearHistory" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-950 hover:bg-rose-950/60 border border-slate-800 hover:border-rose-700/60 text-xs text-slate-400 hover:text-rose-300 transition cursor-pointer flex items-center gap-1" title="Vaciar historial">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <span>Limpiar</span>
+          </button>
+        </div>
+
+        <!-- INTERRUPTOR FÍSICO DE DOS MODOS -->
+        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 mb-4">
+          <div class="flex items-center justify-between text-[11px] font-mono-code uppercase tracking-wider mb-2">
+            <span id="modeLabelSeparate" class="text-cyan-400 font-bold transition">MODO A: SEPARADOS</span>
+            <span id="modeLabelCombined" class="text-slate-500 font-bold transition">MODO B: JUNTOS (PARES)</span>
+          </div>
+
+          <!-- Switch visual interactivo -->
+          <button id="modeSwitchBtn" type="button" role="switch" aria-checked="false" class="w-full h-11 rounded-lg bg-slate-900 border border-slate-700 p-1 relative flex items-center cursor-pointer transition hover:border-slate-600">
+            <!-- Indicador deslizante -->
+            <div id="modeSwitchThumb" class="w-1/2 h-full rounded-md bg-gradient-to-r from-cyan-500 to-cyan-400 shadow-[0_0_15px_rgba(0,243,255,0.4)] transition-all duration-300 ease-out"></div>
+            <!-- Etiquetas internas -->
+            <div class="absolute inset-0 grid grid-cols-2 items-center text-xs font-arcade font-bold pointer-events-none">
+              <span id="switchTextLeft" class="text-center text-slate-950 transition-colors">LISTAS SEPARADAS</span>
+              <span id="switchTextRight" class="text-center text-slate-400 transition-colors">PARES COMBINADOS</span>
+            </div>
+          </button>
+
+          <p id="modeDescription" class="mt-2 text-[11px] text-slate-400 leading-relaxed">
+            Acumula los <strong class="text-cyan-300">Verbos</strong> y las <strong class="text-fuchsia-300">Fricciones</strong> en dos columnas independientes para cruzarlos libremente en tu cuaderno.
+          </p>
+        </div>
+
+        <!-- CONTENEDOR DINÁMICO DEL HISTORIAL -->
+        <div id="historyContainer" class="min-h-[250px] max-h-[360px] overflow-y-auto pr-1 mb-4">
+          <!-- Renderizado por JS según el interruptor -->
+        </div>
+
+        <!-- ACCIONES DE EXPORTACIÓN / COPIADO -->
+        <div class="pt-3 border-t border-slate-800 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300">
+              <input id="chkMarkdownFormat" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-cyan-400 focus:ring-0" checked />
+              <span>Checkboxes <code>- [ ]</code></span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-amber-300/90" title="Agrega campos de Qué pierde, Qué gana y Bucle de 10s al exportar">
+              <input id="chkAnalysisTemplate" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-amber-400 focus:ring-0" />
+              <span>Plantilla 20m (Pierde/Gana/10s)</span>
+            </label>
+          </div>
+
+          <button id="btnCopyClipboard" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-arcade font-bold text-sm sm:text-base tracking-wider uppercase shadow-lg shadow-cyan-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+            <svg id="copyIconDefault" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+            <svg id="copyIconSuccess" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            <span id="copyBtnText">COPIAR AL PORTAPAPELES</span>
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- NOTIFICACIÓN FLOTANTE (TOAST) -->
+  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
+    <div class="px-4 py-3 rounded-xl bg-slate-900 border border-cyan-400/60 shadow-[0_0_25px_rgba(0,243,255,0.25)] flex items-center gap-2.5 text-sm font-medium text-white">
+      <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+      <span id="toastMessage">¡Copiado al portapapeles!</span>
+    </div>
+  </div>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="w-full border-t border-slate-900 py-3 px-4 text-center text-xs text-slate-500">
+    FORJA ARCADE • Herramienta de diseño sistémico: <span class="text-slate-400">Verbo (bucle) + Fricción (decisión)</span>. Pulsa <kbd class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 text-slate-300 font-mono-code">Espacio</kbd> para girar.
+  </footer>
+
+  <script src="scripts/verbos.js"></script>
+  <script src="scripts/fricciones.js"></script>
+  <script src="scripts/audio.js"></script>
+  <script src="scripts/state.js"></script>
+  <script src="scripts/marquee.js"></script>
+  <script src="scripts/reels.js"></script>
+  <script src="scripts/history.js"></script>
+  <script src="scripts/loader.js"></script>
+  <script src="scripts/main.js"></script>
+</body>
+</html>
