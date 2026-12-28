@@ -118,30 +118,6 @@
         el.guidePanel.classList.toggle('hidden');
         audio.playClick(540);
       });
-
-      // Panel Archivos .md
-      el.btnToggleMdPanel.addEventListener('click', () => {
-        el.mdSourcePanel.classList.toggle('hidden');
-        audio.playClick(560);
-      });
-
-      el.btnReloadMd.addEventListener('click', () => loadMarkdownFromRoot(true));
-      el.btnDownloadVerbsMd.addEventListener('click', () => {
-        downloadMarkdownFile('verbos.md', 'Verbos de Mecánicas', VERBS_DICTIONARY);
-      });
-      el.btnDownloadFrictionsMd.addEventListener('click', () => {
-        downloadMarkdownFile('fricciones.md', 'Fricciones y Restricciones', FRICTIONS_DICTIONARY);
-      });
-
-      el.inputVerbsMd.addEventListener('change', e => {
-        handleLocalMdUpload(e.target.files[0], 'verbs');
-        e.target.value = '';
-      });
-      el.inputFrictionsMd.addEventListener('change', e => {
-        handleLocalMdUpload(e.target.files[0], 'frictions');
-        e.target.value = '';
-      });
-
       // Silenciar / Activar Audio
       el.btnMute.addEventListener('click', () => {
         const muted = audio.toggleMute();
@@ -157,4 +133,5 @@
     } else {
       initApp();
     }
+
 
