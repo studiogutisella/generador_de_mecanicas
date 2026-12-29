@@ -139,7 +139,6 @@
 
     function buildExportText() {
       const useCheckboxes = el.chkMarkdownFormat.checked;
-      const includeTemplate = el.chkAnalysisTemplate.checked;
       const prefix = useCheckboxes ? '- [ ] ' : '- ';
 
       if (state.historyMode === 'separate') {
@@ -158,16 +157,6 @@
         } else {
           state.separateFrictions.forEach(f => lines.push(`${prefix}${f}`));
         }
-
-        if (includeTemplate) {
-          lines.push(
-            '',
-            '## Cruce 1: [Verbo + Fricción]',
-            '- **Qué pierde el jugador:** ',
-            '- **Qué gana el jugador:** ',
-            '- **Bucle de 10 segundos:** '
-          );
-        }
         return lines.join('\n');
       } else {
         if (state.combinedPairs.length === 0) return '';
@@ -175,11 +164,6 @@
         const lines = ['## Combinaciones (Verbo + Fricción)'];
         state.combinedPairs.forEach(pair => {
           lines.push(`${prefix}${pair.verb} + ${pair.friction}`);
-          if (includeTemplate) {
-            lines.push('  - **Qué pierde:** ');
-            lines.push('  - **Qué gana:** ');
-            lines.push('  - **Bucle de 10s:** ');
-          }
         });
         return lines.join('\n');
       }
@@ -240,4 +224,5 @@
         el.toastNotification.classList.remove('translate-y-0', 'opacity-100');
       }, 2600);
     }
+
 

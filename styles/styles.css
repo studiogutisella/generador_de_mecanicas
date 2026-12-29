@@ -1,21 +1,21 @@
     :root {
-      --neon-cyan: #00f3ff;
-      --neon-magenta: #ff007f;
-      --neon-amber: #ffae00;
-      --neon-green: #00ff88;
-      --cabinet-dark: #0e1017;
-      --cabinet-panel: #171b26;
-      --cabinet-border: #2a3143;
+      --neon-cyan: #22d3ee;
+      --neon-magenta: #f59e0b;
+      --neon-amber: #f97316;
+      --neon-green: #10b981;
+      --cabinet-dark: #0b111a;
+      --cabinet-panel: #131d2b;
+      --cabinet-border: #26384f;
     }
 
     body {
       font-family: 'Inter', sans-serif;
-      background-color: #07080c;
+      background-color: #0b111a;
       background-image:
-        radial-gradient(circle at 20% 15%, rgba(0, 243, 255, 0.08) 0%, transparent 45%),
-        radial-gradient(circle at 80% 85%, rgba(255, 0, 127, 0.09) 0%, transparent 45%),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+        radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(249, 115, 22, 0.07) 0%, transparent 45%),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+        linear-gradient(to right, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
       color: #f1f5f9;
       overflow-x: hidden;
@@ -54,14 +54,14 @@
       box-shadow: 0 0 8px var(--neon-amber), 0 0 16px var(--neon-amber);
     }
 
-    /* Gabinete metálico */
+    /* Gabinete metálico Forja Arcade */
     .cabinet-shell {
-      background: linear-gradient(145deg, #1b202e 0%, #0f121a 55%, #161a26 100%);
-      border: 2px solid #2e364f;
+      background: linear-gradient(145deg, #162233 0%, #0e1622 55%, #131d2b 100%);
+      border: 2px solid #2c3e55;
       box-shadow:
         0 25px 60px -15px rgba(0, 0, 0, 0.85),
-        inset 0 1px 1px rgba(255, 255, 255, 0.12),
-        0 0 35px rgba(0, 243, 255, 0.08);
+        inset 0 1px 1px rgba(255, 255, 255, 0.1),
+        0 0 30px rgba(249, 115, 22, 0.08);
     }
 
     /* Ventana de los carretes (tambor cilíndrico 3D ilusorio) */
@@ -69,8 +69,8 @@
       position: relative;
       height: 210px;
       overflow: hidden;
-      background: linear-gradient(180deg, #050609 0%, #111624 22%, #182033 50%, #111624 78%, #050609 100%);
-      border: 3px solid #2a334a;
+      background: linear-gradient(180deg, #070b12 0%, #101a28 22%, #172436 50%, #101a28 78%, #070b12 100%);
+      border: 3px solid #26384f;
       box-shadow:
         inset 0 24px 28px -10px rgba(0, 0, 0, 0.95),
         inset 0 -24px 28px -10px rgba(0, 0, 0, 0.95),

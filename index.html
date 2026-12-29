@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
   <title>FORJA ARCADE // Tragaperras de Mecánicas y Fricciones</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -19,16 +20,13 @@
   <header class="w-full border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md sticky top-0 z-40">
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-400 to-fuchsia-600 p-[2px] shadow-lg shadow-cyan-500/20">
-          <div class="w-full h-full bg-slate-950 rounded-[6px] flex items-center justify-center font-arcade font-bold text-cyan-300 text-lg">
-            77
-          </div>
+        <div class="w-12 h-12 rounded-xl bg-slate-900 border border-orange-500/50 p-1 shadow-lg shadow-orange-500/20 overflow-hidden shrink-0">
+          <img src="assets/logo.svg" alt="Forja Arcade Logo" class="w-full h-full object-contain" />
         </div>
         <div>
-          <h1 class="font-arcade font-bold text-lg sm:text-xl tracking-wider uppercase bg-gradient-to-r from-cyan-300 via-white to-fuchsia-400 bg-clip-text text-transparent">
-            FORJA ARCADE // MECÁNICAS
+          <h1 class="font-arcade font-bold text-xl sm:text-2xl tracking-wider uppercase text-white leading-none">
+            FORJA ARCADE <span class="text-orange-400">//</span> <span class="text-cyan-300">MECÁNICAS</span>
           </h1>
-          <p class="text-[11px] text-slate-400 hidden sm:block">Ideación rápida de 20 min · Verbo + Fricción</p>
         </div>
       </div>
 
@@ -37,7 +35,7 @@
         <div class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] sm:text-xs font-mono-code text-slate-300">
           <span><strong class="text-cyan-400" id="dictVerbsCount">0</strong> Verbos</span>
           <span class="text-slate-600">·</span>
-          <span><strong class="text-fuchsia-400" id="dictFrictionsCount">0</strong> Fricciones</span>
+          <span><strong class="text-amber-400" id="dictFrictionsCount">0</strong> Fricciones</span>
         </div>
 
         <!-- Botón Cooldown de 20 palabras -->
@@ -262,10 +260,6 @@
             <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-300">
               <input id="chkMarkdownFormat" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-cyan-400 focus:ring-0" checked />
               <span>Checkboxes <code>- [ ]</code></span>
-            </label>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-amber-300/90" title="Agrega campos de Qué pierde, Qué gana y Bucle de 10s al exportar">
-              <input id="chkAnalysisTemplate" type="checkbox" class="rounded bg-slate-800 border-slate-600 text-amber-400 focus:ring-0" />
-              <span>Plantilla 20m (Pierde/Gana/10s)</span>
             </label>
           </div>
 

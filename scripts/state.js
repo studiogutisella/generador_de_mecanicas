@@ -60,7 +60,6 @@
       modeDescription: document.getElementById('modeDescription'),
       historyContainer: document.getElementById('historyContainer'),
       chkMarkdownFormat: document.getElementById('chkMarkdownFormat'),
-      chkAnalysisTemplate: document.getElementById('chkAnalysisTemplate'),
       btnCopyClipboard: document.getElementById('btnCopyClipboard'),
       copyIconDefault: document.getElementById('copyIconDefault'),
       copyIconSuccess: document.getElementById('copyIconSuccess'),
